@@ -1,0 +1,17 @@
+{
+  "name": "servicesplus-electric",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SERVICESPLUS ELECTRIC — application de prestations électriques, paiements exclusivement en Pi Network",
+  "workspaces": ["server", "client"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "migrate": "npm run migrate -w server",
+    "seed": "npm run seed -w server",
+    "test": "npm run test -w server"
+  }
+}

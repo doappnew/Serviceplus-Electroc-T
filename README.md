@@ -1,0 +1,67 @@
+# SERVICESPLUS ELECTRIC
+
+Application web (compatible Pi Browser) de prestations électriques. **Tous les prix, devis, acomptes, soldes, factures et paiements sont exclusivement en Pi (Pi Network).** Aucune autre devise ni aucun autre moyen de paiement n'existe dans le code.
+
+## Statut honnête
+
+| Élément | État |
+|---|---|
+| Frontend client + admin, backend, base PostgreSQL | Développés, compilent, testés en local |
+| Calculs financiers (BigInt / NUMERIC, pas de float) | Testés (`npm test`) |
+| Logique de paiement serveur (montant, propriétaire, idempotence, vérification) | Testée de bout en bout contre une **API Pi simulée** (`server/tests/e2e-mock-pi.mjs`, 18 vérifications) |
+| **Intégration Pi réelle (login, paiement) sur Testnet** | **Non testée** : elle exige Pi Browser, une app enregistrée dans le Pi Developer Portal et une clé API. À valider par vous (voir ci-dessous) |
+| Mainnet | Non préparé tant que le Testnet n'est pas validé |
+
+## Structure
+
+```
+database/schema.sql        19 tables, montants NUMERIC(20,7), devise CHECK = 'PI'
+server/                    Node 22 + Express 5 + TypeScript
+  src/money.ts             arithmétique exacte en Pi (BigInt)
+  src/pi.ts                appels à l'API Pi (/me, approve, complete)
+  src/routes/              auth, public, customer, payments, admin
+  src/pdf.ts               factures et reçus PDF en Pi
+  tests/e2e-mock-pi.mjs    test de bout en bout avec Pi simulé
+client/                    React 18 + TypeScript + Tailwind (Vite)
+  public/validation-key.txt  clé de validation du domaine (Pi Developer Portal)
+```
+
+## Installation locale
+
+Prérequis : Node 22+, PostgreSQL 14+.
+
+```bash
+cp .env.example .env        # puis renseigner DATABASE_URL, JWT_SECRET, ADMIN_*, PI_API_KEY
+npm install
+npm run migrate             # crée les tables
+npm run seed                # catégories, prestations d'exemple (sans prix), compte admin
+npm run dev:server          # http://localhost:3000
+npm run dev:client          # http://localhost:5173 (proxy /api)
+npm test                    # tests des calculs en Pi
+```
+
+Les prestations d'exemple n'ont **volontairement aucun prix** : saisissez vos tarifs réels en Pi dans *Admin → Prestations*.
+Espace administrateur : `/admin/connexion` (identifiants de `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+
+## Flux de paiement (conforme au cahier des charges)
+
+1. Le client accepte le devis (aucun paiement avant).
+2. `POST /api/payments/prepare` : **le serveur** fixe le montant en Pi (acompte, solde ou totalité).
+3. Le client autorise dans Pi Browser (`Pi.createPayment`).
+4. `/payments/approve` : le serveur relit le paiement chez Pi et contrôle propriétaire, montant et référence avant d'approuver.
+5. `/payments/complete` : le serveur exige « approuvé + transaction vérifiée par Pi + txid » avant de confirmer ; l'appel est idempotent.
+6. Enregistrement, facture (PDF), statut de commande, notification.
+
+Gérés : double soumission, paiement interrompu (`/payments/incomplete` à la connexion), annulation, transaction non vérifiée. Aucune transaction n'est jamais simulée.
+
+## Valider sur le Testnet Pi (à faire par vous)
+
+1. Pi Developer Portal : créer l'app, URL = votre domaine déployé, copier la clé de validation dans `client/public/validation-key.txt`, valider le domaine, générer la clé API (`PI_API_KEY`), créer le portefeuille de l'app.
+2. Ouvrir l'URL **dans Pi Browser** (le SDK n'existe pas ailleurs), se connecter, faire une demande, créer/envoyer un devis depuis l'admin, l'accepter, payer l'acompte.
+3. Vérifier la base (`payments.status = 'completed'`, `txid` renseigné) **et** l'explorateur Testnet, pas seulement l'écran de succès.
+
+Voir `docs/DEPLOIEMENT.md` pour l'hébergement (Render + PostgreSQL/Supabase) et le passage au Mainnet.
+
+## Sécurité
+
+Sessions JWT signées ; rôle admin relu en base à chaque appel ; identité Pi vérifiée côté serveur via `/v2/me` (jamais l'uid envoyé par le navigateur) ; validation Zod de toutes les entrées ; requêtes SQL paramétrées ; limitation de débit ; en-têtes Helmet/CSP ; photos accessibles uniquement à leur propriétaire et à l'admin, types et taille contrôlés ; secrets uniquement en variables d'environnement ; aucune clé ni jeton dans les logs ; journal des échanges Pi dans `pi_transactions`.

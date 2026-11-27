@@ -1,0 +1,23 @@
+import "dotenv/config";
+
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Variable d'environnement manquante : ${name}`);
+  return v;
+}
+
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  isProd: process.env.NODE_ENV === "production",
+  databaseUrl: required("DATABASE_URL"),
+  databaseSsl: process.env.DATABASE_SSL !== "false",
+  jwtSecret: (() => {
+    const s = required("JWT_SECRET");
+    if (s.length < 32) throw new Error("JWT_SECRET doit contenir au moins 32 caractères");
+    return s;
+  })(),
+  piApiKey: process.env.PI_API_KEY ?? "",
+  piApiBase: process.env.PI_API_BASE ?? "https://api.minepi.com/v2",
+  uploadDir: process.env.UPLOAD_DIR ?? "./uploads",
+  clientOrigin: process.env.CLIENT_ORIGIN ?? "",
+};
