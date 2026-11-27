@@ -215,7 +215,7 @@ const serviceSchema = z.object({
   categoryId: z.string().uuid(),
   name: z.string().min(2).max(150),
   description: z.string().max(2000).default(""),
-  imageUrl: z.string().url().max(500).nullable().optional(),
+  imageUrl: z.string().max(500).refine((v) => /^https:\/\//.test(v) || /^\/img\/[\w.-]+$/.test(v), "URL https ou chemin /img/…").nullable().optional(),
   indicativePrice: z.string().nullable().optional(),
   popular: z.boolean().default(false),
   active: z.boolean().default(true),

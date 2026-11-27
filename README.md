@@ -43,6 +43,12 @@ npm test                    # tests des calculs en Pi
 Les prestations d'exemple n'ont **volontairement aucun prix** : saisissez vos tarifs réels en Pi dans *Admin → Prestations*.
 Espace administrateur : `/admin/connexion` (identifiants de `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
 
+## Catalogue et photos
+
+Le catalogue reprend les 9 domaines d'activité de l'entreprise (électricité générale, instrumentation, réseau et télécoms, sécurité, groupes électrogènes, rebobinage, froid, BTP, divers) : voir `server/src/scripts/seed.ts` (33 prestations, sans prix : tarifs en Pi à saisir dans *Admin → Prestations*).
+
+Les photos sont dans `client/public/img/` (optimisées, 960 px max). **Avant la mise en production**, vérifier les droits d'utilisation : plusieurs photos ressemblent à des visuels de fabricants ou d'internet et montrent des marques tierces (Schneider Electric, Merlin Gerin, Kohler SDMO, General Power, SACEM). Les remplacer par vos propres photos de chantier évite tout risque de droits d'auteur ou de confusion avec une revendication de partenariat. Une image de prestation se change dans l'admin (URL https ou chemin `/img/...`).
+
 ## Flux de paiement (conforme au cahier des charges)
 
 1. Le client accepte le devis (aucun paiement avant).

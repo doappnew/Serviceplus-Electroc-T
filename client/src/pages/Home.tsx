@@ -2,6 +2,17 @@ import { Link } from "react-router-dom";
 import { pi } from "../money";
 import { Logo, Spinner, useLoad } from "../ui";
 
+const GALLERY: [string, string][] = [
+  ["rebobinage-stator-bobines", "Rebobinage de stator"],
+  ["cellules-sm6", "Cellules moyenne tension"],
+  ["poste-transformation", "Postes de transformation"],
+  ["poste-exterieur", "Poste extérieur HT"],
+  ["chemin-cables", "Chemins de câbles"],
+  ["solaire-installation", "Onduleurs et batteries solaires"],
+  ["baies-batteries", "Baies de batteries solaires"],
+  ["armoires-controle", "Armoires de contrôle-commande"],
+];
+
 export default function Home() {
   const cats = useLoad<any[]>("/categories");
   const services = useLoad<any[]>("/services");
@@ -14,7 +25,7 @@ export default function Home() {
       <section className="rounded-2xl bg-gradient-to-br from-navy to-blue-900 p-5 text-white">
         <Logo size={44} />
         <h1 className="mt-3 text-xl font-extrabold">Votre partenaire en électricité générale</h1>
-        <p className="mt-1 text-sm text-blue-100">Installations, dépannages, maintenance, rénovations et solutions énergétiques. Devis et paiements exclusivement en Pi.</p>
+        <p className="mt-1 text-sm text-blue-100">Électricité, instrumentation, télécoms, sécurité, groupes électrogènes, rebobinage, froid et BTP. Devis et paiements exclusivement en Pi.</p>
         <Link to="/demande" className="btn-primary mt-4">⚡ Demander une intervention</Link>
       </section>
 
@@ -47,6 +58,18 @@ export default function Home() {
           ))}
         </section>
       )}
+
+      <section>
+        <h2 className="mb-2 font-bold">Nos domaines d'expertise</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {GALLERY.map(([file, caption]) => (
+            <figure key={file} className="overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
+              <img src={`/img/${file}.jpg`} alt={caption} loading="lazy" className="h-28 w-full object-cover" />
+              <figcaption className="px-2 py-1.5 text-xs font-semibold text-slate-700">{caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
 
       {(reviews.data?.length ?? 0) > 0 && (
         <section>
