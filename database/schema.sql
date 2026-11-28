@@ -234,6 +234,16 @@ CREATE TABLE IF NOT EXISTS promotions (
   ends_at DATE
 );
 
+-- 20. testnet_payouts : test de réception A2U (Testnet), un seul envoi par client
+CREATE TABLE IF NOT EXISTS testnet_payouts (
+  customer_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  amount NUMERIC(20,7) NOT NULL,
+  payment_id TEXT,
+  txid TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','completed','failed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Sécurité : RLS activée sur toutes les tables, sans aucune policy.
 -- L'API publique Supabase (clé anon) ne peut donc rien lire ni écrire ;
 -- seul le backend (connexion Postgres directe) accède aux données.
