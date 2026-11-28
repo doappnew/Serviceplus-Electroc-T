@@ -19,6 +19,9 @@ export async function getA2UClient(): Promise<A2UClient> {
   // Import dynamique : le module n'est chargé que si le test de réception est activé.
   const spec = "pi-backend";
   const mod: any = await import(spec);
-  const PiNetwork = mod.default ?? mod.PiNetwork ?? mod;
+  // pi-backend (CommonJS) est exporté en « default.default » : on déballe jusqu'à la classe.
+  let PiNetwork: any = mod;
+  for (let i = 0; i < 3 && typeof PiNetwork !== "function"; i++) PiNetwork = PiNetwork?.default ?? PiNetwork?.PiNetwork;
+  if (typeof PiNetwork !== "function") throw new Error("pi-backend: classe PiNetwork introuvable");
   return new PiNetwork(config.piApiKey, config.piWalletSeed) as A2UClient;
 }
