@@ -8,6 +8,19 @@ export function Logo({ size = 36 }: { size?: number }) {
   return <img src="/logo.webp" alt="SERVICESPLUS ELECTRIC" height={size} style={{ height: size, width: "auto" }} className="rounded-lg bg-white object-contain p-0.5" />;
 }
 
+/** Prix d'une prestation : mention discrète « À partir de » et montant en or avec le symbole π. */
+export function PriceTag({ value }: { value: string | number | null | undefined }) {
+  if (value === null || value === undefined || value === "") return <span className="text-xs font-semibold text-slate-500">Prix sur devis</span>;
+  const [w, f = ""] = String(value).split(".");
+  const frac = f.replace(/0+$/, "");
+  return (
+    <span className="leading-tight">
+      <span className="block text-[10px] uppercase tracking-wide text-slate-500">À partir de</span>
+      <span className="text-base font-extrabold text-gold">π {w}{frac ? "," + frac : ""}</span>
+    </span>
+  );
+}
+
 export function StatusBadge({ status }: { status: string }) {
   const color: Record<string, string> = {
     done: "bg-green-100 text-green-700", cancelled: "bg-red-100 text-red-700",

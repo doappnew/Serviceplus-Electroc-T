@@ -1,6 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { pi } from "../money";
-import { ErrorBox, Spinner, useLoad } from "../ui";
+import { ErrorBox, PriceTag, Spinner, useLoad } from "../ui";
 
 export default function Services() {
   const [params, setParams] = useSearchParams();
@@ -27,7 +26,7 @@ export default function Services() {
               <div className="font-bold">{s.name}</div>
               <p className="my-1 text-sm text-slate-600">{s.description}</p>
               <div className="mt-2 flex items-center justify-between">
-                <span className="font-bold text-navy">{s.indicative_price_pi ? `Prix indicatif : ${pi(s.indicative_price_pi)}` : "Prix sur devis"}</span>
+                <PriceTag value={s.indicative_price_pi} />
                 <Link to={`/demande?service=${s.id}`} className="btn-primary">Demander une intervention</Link>
               </div>
             </div>

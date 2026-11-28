@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { pi } from "../money";
-import { ErrorBox, Logo, Spinner, useAuth, useLoad } from "../ui";
+import { ErrorBox, Logo, PriceTag, Spinner, useAuth, useLoad } from "../ui";
 import { hasPi } from "../pi";
 
 const SLIDES = [
@@ -88,7 +87,7 @@ export default function Home() {
                 <div className="font-bold">{s.name}</div>
                 {s.description && <p className="my-1 text-sm text-slate-600">{s.description}</p>}
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-navy">{s.indicative_price_pi ? `dès ${pi(s.indicative_price_pi)}` : "Prix sur devis"}</span>
+                  <PriceTag value={s.indicative_price_pi} />
                   <Link to={`/demande?service=${s.id}`} className="btn-primary">Demander</Link>
                 </div>
               </div>
