@@ -16,23 +16,26 @@ import { adminRouter } from "./routes/admin.js";
 
 const app = express();
 app.set("trust proxy", 1);
-app.use(
-  helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "https://sdk.minepi.com"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'", "https://api.minepi.com", "https://sdk.minepi.com"],
-        frameSrc: ["https://app-cdn.minepi.com", "https://sdk.minepi.com"],
-        frameAncestors: ["*"], // Pi Browser intègre l'application
+// helmet (CSP, COOP, CORP) peut bloquer le SDK Pi dans le Pi Browser : actif seulement si STRICT_HEADERS=1.
+if (config.strictHeaders) {
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "https://sdk.minepi.com"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", "data:", "https:"],
+          connectSrc: ["'self'", "https://api.minepi.com", "https://sdk.minepi.com"],
+          frameSrc: ["https://app-cdn.minepi.com", "https://sdk.minepi.com"],
+          frameAncestors: ["*"], // Pi Browser intègre l'application
+        },
       },
-    },
-    frameguard: false,
-    crossOriginEmbedderPolicy: false,
-  }),
-);
+      frameguard: false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+}
 if (config.clientOrigin) app.use(cors({ origin: config.clientOrigin }));
 app.use(express.json({ limit: "200kb" }));
 

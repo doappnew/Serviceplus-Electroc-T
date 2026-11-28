@@ -68,6 +68,13 @@ Gérés : double soumission, paiement interrompu (`/payments/incomplete` à la c
 
 Voir `docs/DEPLOIEMENT.md` pour l'hébergement (Render + PostgreSQL/Supabase) et le passage au Mainnet.
 
+## Dépannage connexion Pi
+
+- **« Pi : Authentication failed »** avant tout appel au serveur : l'application demande à la connexion seulement le droit `username`. Le droit `payments` est demandé au moment de payer.
+- **En-têtes de sécurité** : `helmet` (CSP, COOP, CORP) peut bloquer le SDK Pi dans le Pi Browser. Il est donc **désactivé par défaut**. Mettre `STRICT_HEADERS=1` (variable d'environnement) pour l'activer une fois la connexion validée.
+- `Pi.init({ version: "2.0" })` est appelé une seule fois, sans option `sandbox`.
+- **Plafond de test** : `PI_MAX_PAYMENT` (en Pi) refuse tout paiement supérieur, avec le message « Montant maximal autorisé pendant la phase de test : X Pi. ».
+
 ## Sécurité
 
 Sessions JWT signées ; rôle admin relu en base à chaque appel ; identité Pi vérifiée côté serveur via `/v2/me` (jamais l'uid envoyé par le navigateur) ; validation Zod de toutes les entrées ; requêtes SQL paramétrées ; limitation de débit ; en-têtes Helmet/CSP ; photos accessibles uniquement à leur propriétaire et à l'admin, types et taille contrôlés ; secrets uniquement en variables d'environnement ; aucune clé ni jeton dans les logs ; journal des échanges Pi dans `pi_transactions`.

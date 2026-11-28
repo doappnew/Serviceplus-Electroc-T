@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { q, q1, withTx } from "../db.js";
+import { config } from "../config.js";
 import { HttpError, requireCustomer } from "../auth.js";
 import { toDb, toUnits } from "../money.js";
 import {
@@ -54,6 +55,8 @@ paymentsRouter.post("/payments/prepare", requireCustomer, async (req, res) => {
     amount = total - paid;
   }
   if (amount <= 0n) throw new HttpError(409, "Rien à payer pour cette opération");
+  if (config.piMaxPayment && amount > toUnits(config.piMaxPayment))
+    throw new HttpError(409, `Montant maximal autorisé pendant la phase de test : ${config.piMaxPayment} Pi.`);
 
   const existing = await q1("SELECT id,status FROM payments WHERE quote_id=$1 AND status='approved'", [qt.id]);
   if (existing) throw new HttpError(409, "Un paiement est déjà en cours pour ce devis");

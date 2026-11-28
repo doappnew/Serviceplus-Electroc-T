@@ -22,7 +22,8 @@ function init() {
 export async function piLogin(): Promise<{ id: string; piUsername: string }> {
   init();
   let incompleteId: string | null = null;
-  const auth = await window.Pi.authenticate(["username", "payments"], (payment: any) => {
+  // Connexion : "username" seulement. Le droit "payments" n'est demandé qu'au moment de payer.
+  const auth = await window.Pi.authenticate(["username"], (payment: any) => {
     incompleteId = payment?.identifier ?? null;
   });
   const out = await api<{ token: string; user: { id: string; piUsername: string } }>("/auth/pi", {
@@ -37,6 +38,15 @@ export async function piLogin(): Promise<{ id: string; piUsername: string }> {
 /** Paiement Pi : le serveur fixe le montant, approuve, puis vérifie et confirme. */
 export async function payWithPi(quoteId: string, kind: "deposit" | "balance" | "full"): Promise<void> {
   init();
+  try {
+    // Droit de paiement demandé juste avant le paiement.
+    await window.Pi.authenticate(["username", "payments"], (payment: any) => {
+      const id = payment?.identifier;
+      if (id) api("/payments/incomplete", { body: { piPaymentId: id } }).catch(() => undefined);
+    });
+  } catch {
+    throw new Error("Les paiements Pi ne sont pas activés pour votre compte ou ont été refusés. Autorisez « paiements » puis réessayez.");
+  }
   const prep = await api<{ paymentId: string; amount: number; memo: string }>("/payments/prepare", { body: { quoteId, kind } });
   await new Promise<void>((resolve, reject) => {
     window.Pi.createPayment(

@@ -16,6 +16,9 @@ export const config = {
     if (s.length < 32) throw new Error("JWT_SECRET doit contenir au moins 32 caractères");
     return s;
   })(),
+  strictHeaders: process.env.STRICT_HEADERS === "1",
+  // Plafond d'un paiement U2A pendant la phase de test (en Pi). Vide = pas de plafond.
+  piMaxPayment: process.env.PI_MAX_PAYMENT?.trim() || "",
   piApiKey: process.env.PI_API_KEY ?? "",
   piApiBase: process.env.PI_API_BASE ?? "https://api.minepi.com/v2",
   uploadDir: process.env.UPLOAD_DIR ?? "./uploads",
