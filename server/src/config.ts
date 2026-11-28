@@ -19,6 +19,10 @@ export const config = {
   strictHeaders: process.env.STRICT_HEADERS === "1",
   // Plafond d'un paiement U2A pendant la phase de test (en Pi). Vide = pas de plafond.
   piMaxPayment: process.env.PI_MAX_PAYMENT?.trim() || "",
+  // Test de réception A2U (Testnet) : fermé tant que TESTNET_PAYOUT != "1".
+  testnetPayout: process.env.TESTNET_PAYOUT === "1",
+  testnetPayoutAmount: process.env.TESTNET_PAYOUT_AMOUNT?.trim() || "0.1",
+  piWalletSeed: process.env.PI_WALLET_SEED ?? "", // secret : variable Render uniquement, jamais journalisée
   piApiKey: process.env.PI_API_KEY ?? "",
   piApiBase: process.env.PI_API_BASE ?? "https://api.minepi.com/v2",
   uploadDir: process.env.UPLOAD_DIR ?? "./uploads",

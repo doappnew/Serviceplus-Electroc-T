@@ -13,6 +13,7 @@ import { publicRouter } from "./routes/public.js";
 import { customerRouter } from "./routes/customer.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { adminRouter } from "./routes/admin.js";
+import { testnetRouter } from "./routes/testnet.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -43,7 +44,7 @@ app.get("/health", (_req, res) => res.json({ ok: true }));
 
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }));
 app.use("/api", rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }));
-app.use("/api", publicRouter, authRouter, customerRouter, paymentsRouter, adminRouter);
+app.use("/api", publicRouter, authRouter, customerRouter, paymentsRouter, testnetRouter, adminRouter);
 
 // Front compilé (validation-key.txt est servi depuis la racine du dossier public)
 const here = path.dirname(fileURLToPath(import.meta.url));
