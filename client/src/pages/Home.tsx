@@ -6,7 +6,8 @@ import { hasPi } from "../pi";
 
 const SLIDES = [
   "poste-exterieur", "rebobinage-stator-bobines", "groupe-capot", "solaire-installation",
-  "cellules-sm6", "climatiseur-split", "armoires-controle", "chemin-cables",
+  "cellules-sm6", "instrumentation-modules", "armoires-controle", "telecom-pylone",
+  "camera-installation", "chemin-cables",
 ];
 
 function LoginBar() {
@@ -33,17 +34,15 @@ function Hero() {
     return () => clearInterval(t);
   }, []);
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-navy text-white">
+    <section className="relative h-60 overflow-hidden rounded-2xl bg-navy text-white">
       {SLIDES.map((f, k) => (
         <img key={f} src={`/img/${f}.jpg`} alt="" aria-hidden="true" loading={k === 0 ? "eager" : "lazy"}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${k === i ? "opacity-100" : "opacity-0"}`} />
       ))}
-      <div className="absolute inset-0 bg-gradient-to-br from-navy/90 via-navy/75 to-blue-900/60" />
-      <div className="relative p-5">
-        <Logo size={44} />
-        <h1 className="mt-3 text-xl font-extrabold">Votre partenaire en électricité générale</h1>
-        <p className="mt-1 text-sm text-blue-100">Électricité, instrumentation, télécoms, sécurité, groupes électrogènes, rebobinage, froid et BTP. Devis et paiements exclusivement en Pi.</p>
-        <Link to="/demande" className="btn-primary mt-4">⚡ Demander une intervention</Link>
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/90 via-navy/60 to-transparent px-4 pb-4 pt-12">
+        <h1 className="text-lg font-extrabold leading-tight">Votre partenaire en électricité générale</h1>
+        <p className="mt-0.5 text-xs text-blue-100">Devis et paiements en Pi.</p>
+        <Link to="/demande" className="btn-primary mt-3">⚡ Demander une intervention</Link>
       </div>
     </section>
   );

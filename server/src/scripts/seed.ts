@@ -34,7 +34,7 @@ for (const [i, [name, slug]] of categories.entries())
 
 const img = (n: string) => `/img/${n}.jpg`;
 
-// Prestations SANS prix : les tarifs réels en Pi sont à saisir par l'administrateur (devis sur mesure).
+// Prix de TEST en Pi (testnet) — l'administrateur les remplace par les tarifs réels dans Admin → Prestations.
 // [catégorie, nom, description, image, populaire]
 const services: [string, string, string, string | null, boolean][] = [
   // 1. Électricité générale
@@ -46,23 +46,20 @@ const services: [string, string, string, string | null, boolean][] = [
   ["electricite-generale", "Électricité domestique et industrielle", "Installations, tableaux, dépannages et maintenance pour logements, commerces et industries.", img("tableau-domestique"), true],
   ["electricite-generale", "Énergie solaire photovoltaïque", "Dimensionnement et mise en œuvre de systèmes photovoltaïques : panneaux, onduleurs et stockage.", img("solaire-toiture"), true],
   // 2. Instrumentation
-  ["instrumentation", "Conception de projet d'instrumentation", "Étude et conception de projets d'instrumentation et de mesure.", null, false],
-  ["instrumentation", "Systèmes d'asservissement", "Mise en place de systèmes d'asservissement et de régulation.", null, false],
+  ["instrumentation", "Conception de projet d'instrumentation", "Étude et conception de projets d'instrumentation et de mesure.", img("instrumentation-modules"), false],
+  ["instrumentation", "Systèmes d'asservissement", "Mise en place de systèmes d'asservissement et de régulation.", img("instrumentation-variateurs"), false],
   // 3. Réseau informatique et télécoms
-  ["reseau-telecoms", "Téléphonie filaire et sans fil", "Installation de systèmes de téléphonie filaire et sans fil.", null, false],
-  ["reseau-telecoms", "Autocoms et PABX", "Conception et mise en œuvre d'autocommutateurs et de PABX.", null, false],
-  ["reseau-telecoms", "Installation de pylônes", "Installation de pylônes pour équipements de télécommunication.", null, false],
-  ["reseau-telecoms", "Audit des systèmes télécoms", "Audit des installations et systèmes de télécommunication.", null, false],
-  ["reseau-telecoms", "Optimisation des systèmes télécoms", "Optimisation des performances de vos systèmes télécoms.", null, false],
-  ["reseau-telecoms", "Fibre optique", "Déploiement et raccordement de fibre optique.", null, false],
-  ["reseau-telecoms", "Sécurisation des équipements de téléphonie", "Protection et sécurisation des équipements de téléphonie.", null, false],
+  ["reseau-telecoms", "Autocoms et PABX", "Conception et mise en œuvre d'autocommutateurs et de PABX.", img("telecom-pabx"), false],
+  ["reseau-telecoms", "Installation de pylônes", "Installation de pylônes pour équipements de télécommunication.", img("telecom-pylone"), false],
+  ["reseau-telecoms", "Audit des systèmes télécoms", "Audit des installations et systèmes de télécommunication.", img("telecom-audit"), false],
+  ["reseau-telecoms", "Optimisation des systèmes télécoms", "Optimisation des performances de vos systèmes télécoms.", img("telecom-optimisation"), false],
+  ["reseau-telecoms", "Fibre optique", "Déploiement et raccordement de fibre optique.", img("telecom-fibre"), false],
   // 4. Sécurité
-  ["securite", "Alarmes", "Installation de systèmes d'alarme.", null, false],
-  ["securite", "Vidéosurveillance", "Installation de caméras de vidéosurveillance.", null, true],
-  ["securite", "Caméras infrarouges", "Caméras à vision nocturne infrarouge.", null, false],
-  ["securite", "Caméras motorisées", "Caméras motorisées pour une couverture étendue.", null, false],
-  ["securite", "Visualisation à distance", "Consultation de vos caméras à distance.", null, false],
-  ["securite", "Stockage des images", "Enregistrement et stockage des images de surveillance.", null, false],
+  ["securite", "Alarmes", "Installation de systèmes d'alarme.", img("alarme-clavier"), false],
+  ["securite", "Vidéosurveillance", "Installation de caméras de vidéosurveillance.", img("camera-installation"), true],
+  ["securite", "Caméras infrarouges", "Caméras à vision nocturne infrarouge.", img("camera-infrarouge"), false],
+  ["securite", "Caméras motorisées", "Caméras motorisées pour une couverture étendue.", img("camera-ptz"), false],
+  ["securite", "Visualisation à distance", "Consultation de vos caméras à distance.", img("camera-poteau"), false],
   // 5. Groupes électrogènes
   ["groupes-electrogenes", "Fourniture de groupes électrogènes", "Fourniture de groupes électrogènes adaptés à votre besoin de puissance.", img("groupe-capot"), true],
   ["groupes-electrogenes", "Installation de groupes électrogènes", "Installation, raccordement et mise en service de groupes électrogènes.", img("groupe-general-power"), false],
@@ -73,21 +70,35 @@ const services: [string, string, string, string | null, boolean][] = [
   ["rebobinage", "Rebobinage de postes à souder", "Remise en état des bobinages de postes à souder.", img("rebobinage-poste-soudure"), false],
   ["rebobinage", "Pompes immergées, submergées et suppresseurs", "Rebobinage des moteurs de pompes immergées, submergées, suppresseurs, etc.", img("rebobinage-pompes"), false],
   // 7. Froid
-  ["froid", "Climatiseurs et splits", "Fourniture, installation et maintenance de climatiseurs et de splits.", img("climatiseur-split"), true],
   ["froid", "Chambres froides positives et négatives", "Installation de chambres froides à température positive et négative.", null, false],
   // 8. BTP
-  ["btp", "Conception et construction de bâtiments", "Conception et mise en œuvre de bâtiments.", null, false],
+  ["btp", "Conception et construction de bâtiments", "Conception et mise en œuvre de bâtiments.", img("btp-electricien"), false],
   // 9. Divers
   ["divers", "Autres prestations", "Un besoin spécifique ? Décrivez-le, nous vous envoyons un devis en Pi.", null, false],
 ];
 
-for (const [slug, name, description, image, popular] of services) {
+const TEST_PRICES = ["0.1", "0.2", "0.5", "1", "2"];
+// Prestations retirées du catalogue : supprimées, ou masquées si des demandes y sont déjà liées.
+const removed = ["Téléphonie filaire et sans fil", "Sécurisation des équipements de téléphonie", "Stockage des images", "Climatiseurs et splits"];
+for (const name of removed) {
+  try { await q("DELETE FROM services WHERE name=$1", [name]); }
+  catch { await q("UPDATE services SET active=false, popular=false WHERE name=$1", [name]); }
+}
+
+for (const [idx, [slug, name, description, image, popular]] of services.entries()) {
+  const price = TEST_PRICES[idx % TEST_PRICES.length];
   const cat = await q1("SELECT id FROM service_categories WHERE slug=$1", [slug]);
   const existing = await q1("SELECT id FROM services WHERE name=$1", [name]);
   if (existing)
     await q("UPDATE services SET category_id=$2, description=$3, image_url=$4, popular=$5 WHERE id=$1", [existing.id, cat.id, description, image, popular]);
   else
-    await q("INSERT INTO services (category_id,name,description,image_url,popular) VALUES ($1,$2,$3,$4,$5)", [cat.id, name, description, image, popular]);
+    await q("INSERT INTO services (category_id,name,description,image_url,popular,indicative_price_pi) VALUES ($1,$2,$3,$4,$5,$6)", [cat.id, name, description, image, popular, price]);
+}
+// Une seule fois : applique les prix de test aux prestations encore « sur devis ».
+if (!(await q1("SELECT 1 FROM company_settings WHERE key='test_prices_applied'"))) {
+  for (const [idx, [, name]] of services.entries())
+    await q("UPDATE services SET indicative_price_pi=$2 WHERE name=$1 AND indicative_price_pi IS NULL", [name, TEST_PRICES[idx % TEST_PRICES.length]]);
+  await q("INSERT INTO company_settings (key,value) VALUES ('test_prices_applied','1') ON CONFLICT (key) DO NOTHING");
 }
 await q(
   `INSERT INTO company_settings (key,value) VALUES ('name','SERVICESPLUS ELECTRIC'),('slogan','Votre partenaire en électricité générale')
