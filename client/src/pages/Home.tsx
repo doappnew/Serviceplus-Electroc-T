@@ -1,33 +1,46 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { pi } from "../money";
 import { Logo, Spinner, useLoad } from "../ui";
 
-const GALLERY: [string, string][] = [
-  ["rebobinage-stator-bobines", "Rebobinage de stator"],
-  ["cellules-sm6", "Cellules moyenne tension"],
-  ["poste-transformation", "Postes de transformation"],
-  ["poste-exterieur", "Poste extérieur HT"],
-  ["chemin-cables", "Chemins de câbles"],
-  ["solaire-installation", "Onduleurs et batteries solaires"],
-  ["baies-batteries", "Baies de batteries solaires"],
-  ["armoires-controle", "Armoires de contrôle-commande"],
+const SLIDES = [
+  "poste-exterieur", "rebobinage-stator-bobines", "groupe-capot", "solaire-installation",
+  "cellules-sm6", "climatiseur-split", "armoires-controle", "chemin-cables",
 ];
+
+function Hero() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => (n + 1) % SLIDES.length), 2000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <section className="relative overflow-hidden rounded-2xl bg-navy text-white">
+      {SLIDES.map((f, k) => (
+        <img key={f} src={`/img/${f}.jpg`} alt="" aria-hidden="true" loading={k === 0 ? "eager" : "lazy"}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${k === i ? "opacity-100" : "opacity-0"}`} />
+      ))}
+      <div className="absolute inset-0 bg-gradient-to-br from-navy/90 via-navy/75 to-blue-900/60" />
+      <div className="relative p-5">
+        <Logo size={44} />
+        <h1 className="mt-3 text-xl font-extrabold">Votre partenaire en électricité générale</h1>
+        <p className="mt-1 text-sm text-blue-100">Électricité, instrumentation, télécoms, sécurité, groupes électrogènes, rebobinage, froid et BTP. Devis et paiements exclusivement en Pi.</p>
+        <Link to="/demande" className="btn-primary mt-4">⚡ Demander une intervention</Link>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
   const cats = useLoad<any[]>("/categories");
   const services = useLoad<any[]>("/services");
   const promos = useLoad<any[]>("/promotions");
   const reviews = useLoad<any[]>("/reviews");
-  const popular = (services.data ?? []).filter((s) => s.popular);
+  const byCat = (cats.data ?? []).map((c) => ({ c, items: (services.data ?? []).filter((s) => s.category_id === c.id) })).filter((g) => g.items.length > 0);
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-br from-navy to-blue-900 p-5 text-white">
-        <Logo size={44} />
-        <h1 className="mt-3 text-xl font-extrabold">Votre partenaire en électricité générale</h1>
-        <p className="mt-1 text-sm text-blue-100">Électricité, instrumentation, télécoms, sécurité, groupes électrogènes, rebobinage, froid et BTP. Devis et paiements exclusivement en Pi.</p>
-        <Link to="/demande" className="btn-primary mt-4">⚡ Demander une intervention</Link>
-      </section>
+      <Hero />
 
       {(promos.data?.length ?? 0) > 0 && (
         <section>
@@ -42,34 +55,29 @@ export default function Home() {
         <h2 className="mb-2 font-bold">Catégories de services</h2>
         {!cats.data ? <Spinner /> : (
           <div className="grid grid-cols-2 gap-2">
-            {cats.data.map((c) => <Link key={c.id} to={`/services?c=${c.slug}`} className="card text-sm font-semibold text-navy">{c.name}</Link>)}
+            {cats.data.map((c) => <a key={c.id} href={`#cat-${c.slug}`} className="card text-sm font-semibold text-navy">{c.name}</a>)}
           </div>
         )}
       </section>
 
-      {popular.length > 0 && (
-        <section>
-          <h2 className="mb-2 font-bold">Prestations populaires</h2>
-          {popular.map((s) => (
-            <Link key={s.id} to={`/demande?service=${s.id}`} className="card mb-2 flex items-center justify-between gap-3">
-              <div><div className="font-semibold">{s.name}</div><div className="text-xs text-slate-500">{s.category_name}</div></div>
-              <div className="text-sm font-bold text-navy">{s.indicative_price_pi ? `dès ${pi(s.indicative_price_pi)}` : "Sur devis"}</div>
-            </Link>
-          ))}
+      {!services.data ? <Spinner /> : byCat.map(({ c, items }) => (
+        <section key={c.id} id={`cat-${c.slug}`} className="scroll-mt-4">
+          <h2 className="mb-2 border-l-4 border-volt pl-2 text-lg font-extrabold text-navy">{c.name}</h2>
+          <div className="space-y-3">
+            {items.map((s) => (
+              <div key={s.id} className="card">
+                {s.image_url && <img src={s.image_url} alt={s.name} className="mb-3 h-36 w-full rounded-xl object-cover" loading="lazy" />}
+                <div className="font-bold">{s.name}</div>
+                {s.description && <p className="my-1 text-sm text-slate-600">{s.description}</p>}
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-navy">{s.indicative_price_pi ? `dès ${pi(s.indicative_price_pi)}` : "Prix sur devis"}</span>
+                  <Link to={`/demande?service=${s.id}`} className="btn-primary">Demander</Link>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
-      )}
-
-      <section>
-        <h2 className="mb-2 font-bold">Nos domaines d'expertise</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {GALLERY.map(([file, caption]) => (
-            <figure key={file} className="overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
-              <img src={`/img/${file}.jpg`} alt={caption} loading="lazy" className="h-28 w-full object-cover" />
-              <figcaption className="px-2 py-1.5 text-xs font-semibold text-slate-700">{caption}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
+      ))}
 
       {(reviews.data?.length ?? 0) > 0 && (
         <section>
