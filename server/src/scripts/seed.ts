@@ -9,7 +9,7 @@ if (!email || password.length < 12) {
 }
 await q(
   `INSERT INTO admin_users (email,password_hash,full_name) VALUES ($1,$2,$3)
-   ON CONFLICT (email) DO UPDATE SET password_hash=EXCLUDED.password_hash`,
+   ON CONFLICT (email) DO NOTHING`, // le mot de passe n'est défini qu'à la CRÉATION du compte
   [email, await bcrypt.hash(password, 12), process.env.ADMIN_NAME ?? "Administrateur"],
 );
 

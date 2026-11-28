@@ -59,22 +59,23 @@ paymentsRouter.post("/payments/prepare", requireCustomer, async (req, res) => {
   if (exceedsMaxPayment(amount, config.piMaxPayment))
     throw new HttpError(409, `Montant maximal autorisé pendant la phase de test : ${config.piMaxPayment} Pi.`);
 
-  const existing = await q1("SELECT id,status FROM payments WHERE quote_id=$1 AND status='approved'", [qt.id]);
-  if (existing) throw new HttpError(409, "Un paiement est déjà en cours pour ce devis");
-
-  // Réutilise une préparation non démarrée identique (évite les doublons).
-  const open = await q1(
-    "SELECT id FROM payments WHERE quote_id=$1 AND kind=$2 AND status='pending' AND pi_payment_id IS NULL AND amount_pi=$3",
-    [qt.id, b.kind, toDb(amount)],
-  );
-  let id = open?.id as string | undefined;
-  if (!id) {
-    const p = await q1(
+  // Verrou sur la ligne du devis : deux préparations simultanées identiques ne créent qu'une seule ligne.
+  const id = await withTx(async (c) => {
+    await c.query("SELECT id FROM quotes WHERE id=$1 FOR UPDATE", [qt.id]);
+    const existing = (await c.query("SELECT id FROM payments WHERE quote_id=$1 AND status='approved'", [qt.id])).rows[0];
+    if (existing) throw new HttpError(409, "Un paiement est déjà en cours pour ce devis");
+    // Réutilise une préparation non démarrée identique (évite les doublons).
+    const open = (await c.query(
+      "SELECT id FROM payments WHERE quote_id=$1 AND kind=$2 AND status='pending' AND pi_payment_id IS NULL AND amount_pi=$3",
+      [qt.id, b.kind, toDb(amount)],
+    )).rows[0];
+    if (open) return open.id as string;
+    const p = (await c.query(
       "INSERT INTO payments (request_id,quote_id,user_id,kind,amount_pi) VALUES ($1,$2,$3,$4,$5) RETURNING id",
       [qt.request_id, qt.id, req.auth!.id, b.kind, toDb(amount)],
-    );
-    id = p.id;
-  }
+    )).rows[0];
+    return p.id as string;
+  });
   const amountStr = toDb(amount).replace(/0+$/, "").replace(/\.$/, "");
   res.json({ paymentId: id, amount: Number(amountStr), memo: `SERVICESPLUS ELECTRIC ${qt.number} (${b.kind})` });
 });

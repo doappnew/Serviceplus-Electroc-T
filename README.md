@@ -75,6 +75,19 @@ Voir `docs/DEPLOIEMENT.md` pour l'hébergement (Render + PostgreSQL/Supabase) et
 - `Pi.init({ version: "2.0" })` est appelé une seule fois, sans option `sandbox`.
 - **Plafond de test** : `PI_MAX_PAYMENT` (en Pi) refuse tout paiement supérieur, avec le message « Montant maximal autorisé pendant la phase de test : X Pi. ».
 
+## Tests Testnet (variables Render)
+
+| Variable | Rôle |
+|---|---|
+| `PI_API_KEY` | Clé API Pi de l'application |
+| `PI_WALLET_SEED` | Clé secrète du portefeuille de l'application (A2U). **Render uniquement**, jamais dans le code ni les journaux |
+| `TESTNET_PAYOUT` | `1` pour ouvrir le test de réception (5 pionniers) ; sinon la route répond 404 « Indisponible » |
+| `TESTNET_PAYOUT_AMOUNT` | Montant envoyé à chaque pionnier (0,1 Pi par défaut, jamais plus de 1) |
+| `PI_MAX_PAYMENT` | Plafond d'un paiement pendant la phase de test (en Pi) |
+| `STRICT_HEADERS` | `1` pour activer helmet |
+
+L'administrateur clôture les tests dans **Admin → Tests Testnet** : tous les boutons et messages disparaissent. L'envoi A2U utilise le paquet officiel `pi-backend` (à installer : `npm install -w server pi-backend`).
+
 ## Sécurité
 
 Sessions JWT signées ; rôle admin relu en base à chaque appel ; identité Pi vérifiée côté serveur via `/v2/me` (jamais l'uid envoyé par le navigateur) ; validation Zod de toutes les entrées ; requêtes SQL paramétrées ; limitation de débit ; en-têtes Helmet/CSP ; photos accessibles uniquement à leur propriétaire et à l'admin, types et taille contrôlés ; secrets uniquement en variables d'environnement ; aucune clé ni jeton dans les logs ; journal des échanges Pi dans `pi_transactions`.
