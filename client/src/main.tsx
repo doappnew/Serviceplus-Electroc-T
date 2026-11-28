@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { AdminLayout, AuthProvider, CustomerLayout } from "./ui";
+import Legal from "./pages/Legal";
 import Splash from "./Splash";
 import Home from "./pages/Home";
 import Services from "./pages/Services";
@@ -31,6 +32,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/commandes/:id" element={<OrderDetail />} />
             <Route path="/paiements" element={<Payments />} />
             <Route path="/compte" element={<Account />} />
+            <Route path="/mentions-legales" element={<Legal />} />
           </Route>
           <Route path="/admin/connexion" element={<AdminLogin />} />
           <Route path="/admin" element={<AdminLayout />}>
