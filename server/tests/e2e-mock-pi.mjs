@@ -134,6 +134,10 @@ try {
   assert.equal(pdf.body.subarray(0, 4).toString(), "%PDF"); ok("facture " + invs[0].number + " payée, PDF généré");
 
   const bob = (await call("POST", "/api/auth/pi", { json: { accessToken: "tok-bob-session" } })).body;
+  assert.ok(bob.adminToken, "bob (ADMIN_PI_USERNAMES) reçoit un jeton admin");
+  assert.equal((await call("GET", "/api/admin/requests", { token: bob.adminToken })).status, 200); ok("administrateur reconnu par son compte Pi : accès admin direct");
+  assert.equal(alice.adminToken, undefined);
+  assert.equal((await call("GET", "/api/admin/requests", { token: alice.token })).status, 401); ok("un client ordinaire n'obtient aucun accès admin");
   assert.equal((await call("GET", `/api/invoices/${invs[0].id}/pdf`, { token: bob.token })).status, 404); ok("facture d'un autre client inaccessible");
 
   console.log(`\nTous les tests passent (${n}).`);

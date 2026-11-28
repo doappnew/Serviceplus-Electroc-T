@@ -68,7 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!getToken("customer")) return;
     api("/me").then((m) => setUser({ id: m.id, piUsername: m.pi_username })).catch(() => setToken("customer", null)).finally(() => setLoading(false));
   }, []);
-  const login = async () => setUser(await piLogin());
+  const login = async () => {
+    const u = await piLogin();
+    setUser({ id: u.id, piUsername: u.piUsername });
+    if (u.admin) window.location.assign("/admin"); // administrateur reconnu : accès direct à son espace
+  };
   const logout = () => { setToken("customer", null); setUser(null); };
   return <AuthCtx.Provider value={{ user, login, logout, loading }}>{children}</AuthCtx.Provider>;
 }
