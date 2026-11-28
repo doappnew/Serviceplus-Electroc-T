@@ -1,12 +1,30 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { pi } from "../money";
-import { Logo, Spinner, useLoad } from "../ui";
+import { ErrorBox, Logo, Spinner, useAuth, useLoad } from "../ui";
+import { hasPi } from "../pi";
 
 const SLIDES = [
   "poste-exterieur", "rebobinage-stator-bobines", "groupe-capot", "solaire-installation",
   "cellules-sm6", "climatiseur-split", "armoires-controle", "chemin-cables",
 ];
+
+function LoginBar() {
+  const { user, login, loading } = useAuth();
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (loading) return null;
+  if (user) return <div className="card flex items-center justify-between text-sm"><span>Connecté : <b>π {user.piUsername}</b></span><Link to="/commandes" className="font-semibold text-navy underline">Mes commandes</Link></div>;
+  return (
+    <div className="space-y-2">
+      <button className="btn-primary w-full" disabled={busy} onClick={() => { setErr(""); setBusy(true); login().catch((e) => setErr(e.message)).finally(() => setBusy(false)); }}>
+        π Se connecter avec le compte Pi
+      </button>
+      {!hasPi() && <p className="text-center text-xs text-amber-700">Ouvrez l'application dans Pi Browser pour vous connecter.</p>}
+      {err && <ErrorBox message={err} />}
+    </div>
+  );
+}
 
 function Hero() {
   const [i, setI] = useState(0);
@@ -40,6 +58,7 @@ export default function Home() {
 
   return (
     <div className="space-y-6">
+      <LoginBar />
       <Hero />
 
       {(promos.data?.length ?? 0) > 0 && (

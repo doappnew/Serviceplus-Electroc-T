@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { AdminLayout, AuthProvider, CustomerLayout } from "./ui";
+import Splash from "./Splash";
 import Home from "./pages/Home";
 import Services from "./pages/Services";
 import RequestForm from "./pages/RequestForm";
@@ -19,6 +20,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
+        <Splash>
         <Routes>
           <Route element={<CustomerLayout />}>
             <Route path="/" element={<Home />} />
@@ -40,6 +42,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="finance" element={<Finance />} />
           </Route>
         </Routes>
+        </Splash>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,
