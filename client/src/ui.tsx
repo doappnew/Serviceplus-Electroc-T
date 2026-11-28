@@ -149,7 +149,7 @@ export function CustomerLayout() {
         </div>
         <HeaderAccount />
       </header>
-      <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{DISCLAIMER}<br /><Link to="/mentions-legales" className="underline">Mentions légales</Link> · <Link to="/confidentialite" className="underline">Confidentialité</Link></p></main>
+      <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{DISCLAIMER}<br /><Link to="/mentions-legales" className="underline">Mentions légales</Link> · <Link to="/confidentialite" className="underline">Confidentialité</Link> · <Link to="/conditions" className="underline">Conditions</Link></p></main>
       <nav className={`fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white transition-transform duration-300 ${hideNav ? "translate-y-full" : "translate-y-0"}`}>
         {NAV.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `flex flex-1 flex-col items-center py-2 text-[11px] ${isActive ? "font-bold text-navy" : "text-slate-500"}`}>
