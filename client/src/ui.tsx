@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { api, getToken, setToken } from "./api";
 import { STATUS_LABELS } from "./money";
 import { hasPi, piLogin } from "./pi";
+import { useT } from "./i18n";
 
 export function Logo({ size = 36 }: { size?: number }) {
   return <img src="/logo.webp" alt="SERVICESPLUS ELECTRIC" height={size} style={{ height: size, width: "auto" }} className="rounded-lg bg-white object-contain p-0.5" />;
@@ -10,28 +11,31 @@ export function Logo({ size = 36 }: { size?: number }) {
 
 /** Prix d'une prestation : mention discrète « À partir de » et montant en or avec le symbole π. */
 export function PriceTag({ value }: { value: string | number | null | undefined }) {
-  if (value === null || value === undefined || value === "") return <span className="text-xs font-semibold text-slate-500">Prix sur devis</span>;
+  const t = useT();
+  if (value === null || value === undefined || value === "") return <span className="text-xs font-semibold text-slate-500">{t("Prix sur devis")}</span>;
   const [w, f = ""] = String(value).split(".");
   const frac = f.replace(/0+$/, "");
   return (
     <span className="leading-tight">
-      <span className="block text-[10px] uppercase tracking-wide text-slate-500">À partir de</span>
+      <span className="block text-[10px] uppercase tracking-wide text-slate-500">{t("À partir de")}</span>
       <span className="text-base font-extrabold text-gold">π {w}{frac ? "," + frac : ""}</span>
     </span>
   );
 }
 
 export function StatusBadge({ status }: { status: string }) {
+  const t = useT();
   const color: Record<string, string> = {
     done: "bg-green-100 text-green-700", cancelled: "bg-red-100 text-red-700",
     in_progress: "bg-blue-100 text-blue-700", scheduled: "bg-indigo-100 text-indigo-700",
     quote_accepted: "bg-green-100 text-green-700", quote_sent: "bg-yellow-100 text-yellow-800",
   };
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${color[status] ?? "bg-slate-100 text-slate-700"}`}>{STATUS_LABELS[status] ?? status}</span>;
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${color[status] ?? "bg-slate-100 text-slate-700"}`}>{t(STATUS_LABELS[status] ?? status)}</span>;
 }
 
 export function Spinner() {
-  return <div className="p-8 text-center text-sm text-slate-500">Chargement…</div>;
+  const t = useT();
+  return <div className="p-8 text-center text-sm text-slate-500">{t("Chargement…")}</div>;
 }
 export function ErrorBox({ message }: { message: string }) {
   return <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</div>;
@@ -79,17 +83,18 @@ export function useTestnetStatus() {
 }
 
 export function LoginPrompt({ why }: { why: string }) {
+  const t = useT();
   const { login } = useAuth();
   const [err, setErr] = useState("");
   return (
     <div className="card mx-auto mt-10 max-w-sm text-center">
       <Logo size={56} />
-      <p className="mt-3 text-sm text-slate-600">{why}</p>
-      {!hasPi() && <p className="mt-2 text-xs text-amber-700">Pi Browser est requis pour la connexion.</p>}
+      <p className="mt-3 text-sm text-slate-600">{t(why)}</p>
+      {!hasPi() && <p className="mt-2 text-xs text-amber-700">{t("Pi Browser est requis pour la connexion.")}</p>}
       {err && <div className="mt-2"><ErrorBox message={err} /></div>}
-      <button className="btn-primary mt-4 w-full" onClick={() => login().catch((e) => setErr(e.message))}>Se connecter avec Pi Network</button>
-      <p className="mt-2 text-xs text-slate-500">Votre phrase secrète ne vous est jamais demandée.</p>
-      <p className="mt-2 text-[11px] text-slate-400">{DISCLAIMER}</p>
+      <button className="btn-primary mt-4 w-full" onClick={() => login().catch((e) => setErr(e.message))}>{t("Se connecter avec Pi Network")}</button>
+      <p className="mt-2 text-xs text-slate-500">{t("Votre phrase secrète ne vous est jamais demandée.")}</p>
+      <p className="mt-2 text-[11px] text-slate-400">{t(DISCLAIMER)}</p>
     </div>
   );
 }
@@ -106,12 +111,13 @@ const NAV = [
 ] as const;
 
 function HeaderAccount() {
+  const t = useT();
   const { user, login, loading } = useAuth();
   if (loading) return null;
   if (user)
     return <Link to="/compte" className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/25">👤 π {user.piUsername}</Link>;
   return (
-    <button onClick={() => login().catch(() => undefined)} className="shrink-0 rounded-full bg-volt px-3 py-1.5 text-xs font-bold text-navy shadow">π Connexion</button>
+    <button onClick={() => login().catch(() => undefined)} className="shrink-0 rounded-full bg-volt px-3 py-1.5 text-xs font-bold text-navy shadow">{t("π Connexion")}</button>
   );
 }
 
@@ -138,6 +144,7 @@ function useHideOnScroll() {
 }
 
 export function CustomerLayout() {
+  const t = useT();
   const hideNav = useHideOnScroll();
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col">
@@ -145,15 +152,15 @@ export function CustomerLayout() {
         <Link to="/" aria-label="Accueil"><Logo size={46} /></Link>
         <div className="min-w-0 flex-1 border-l border-white/20 pl-3">
           <div className="text-[13px] font-extrabold leading-tight tracking-wide">SERVICESPLUS <span className="text-volt">ELECTRIC</span></div>
-          <div className="text-[10px] leading-tight text-blue-200">Votre partenaire en électricité générale</div>
+          <div className="text-[10px] leading-tight text-blue-200">{t("Votre partenaire en électricité générale")}</div>
         </div>
         <HeaderAccount />
       </header>
-      <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{DISCLAIMER}<br /><Link to="/mentions-legales" className="underline">Mentions légales</Link> · <Link to="/confidentialite" className="underline">Confidentialité</Link> · <Link to="/conditions" className="underline">Conditions</Link></p></main>
+      <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{t(DISCLAIMER)}<br /><Link to="/mentions-legales" className="underline">{t("Mentions légales")}</Link> · <Link to="/confidentialite" className="underline">{t("Confidentialité")}</Link> · <Link to="/conditions" className="underline">{t("Conditions")}</Link></p></main>
       <nav className={`fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white transition-transform duration-300 ${hideNav ? "translate-y-full" : "translate-y-0"}`}>
         {NAV.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `flex flex-1 flex-col items-center py-2 text-[11px] ${isActive ? "font-bold text-navy" : "text-slate-500"}`}>
-            <span className="text-lg leading-none">{icon}</span>{label}
+            <span className="text-lg leading-none">{icon}</span>{t(label)}
           </NavLink>
         ))}
       </nav>

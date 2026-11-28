@@ -6,6 +6,7 @@ import { AdminLayout, AuthProvider, CustomerLayout } from "./ui";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import Legal from "./pages/Legal";
+import { LangProvider } from "./i18n";
 import Splash from "./Splash";
 import Home from "./pages/Home";
 import Services from "./pages/Services";
@@ -23,6 +24,7 @@ import Finance from "./pages/admin/Finance";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
+      <LangProvider>
       <AuthProvider>
         <Splash>
         <Routes>
@@ -52,6 +54,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         </Routes>
         </Splash>
       </AuthProvider>
+      </LangProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );

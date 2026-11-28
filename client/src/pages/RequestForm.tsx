@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { ErrorBox, RequireLogin, useLoad } from "../ui";
+import { useT } from "../i18n";
 
 export default function RequestForm() {
   return (
@@ -12,6 +13,7 @@ export default function RequestForm() {
 }
 
 function Form() {
+  const t = useT();
   const [params] = useSearchParams();
   const services = useLoad<any[]>("/services");
   const profile = useLoad<any>("/me");
@@ -41,38 +43,38 @@ function Form() {
   if (done) return (
     <div className="card text-center">
       <div className="text-4xl">✅</div>
-      <h2 className="mt-2 text-lg font-bold text-ok">Demande envoyée</h2>
-      <p className="mt-1 text-sm">Votre référence :</p>
+      <h2 className="mt-2 text-lg font-bold text-ok">{t("Demande envoyée")}</h2>
+      <p className="mt-1 text-sm">{t("Votre référence :")}</p>
       <p className="my-2 rounded-lg bg-slate-100 py-2 font-mono text-lg font-bold">{done.reference}</p>
-      <p className="text-sm text-slate-600">Vous recevrez un devis en Pi. Aucun paiement n'est demandé avant que vous ayez accepté le devis.</p>
-      <Link to={`/commandes/${done.id}`} className="btn-navy mt-4">Suivre ma demande</Link>
+      <p className="text-sm text-slate-600">{t("Vous recevrez un devis en Pi. Aucun paiement n'est demandé avant que vous ayez accepté le devis.")}</p>
+      <Link to={`/commandes/${done.id}`} className="btn-navy mt-4">{t("Suivre ma demande")}</Link>
     </div>
   );
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <h1 className="text-lg font-bold">Demander une intervention</h1>
+      <h1 className="text-lg font-bold">{t("Demander une intervention")}</h1>
       {err && <ErrorBox message={err} />}
-      <div><label className="label">Service demandé</label>
+      <div><label className="label">{t("Service demandé")}</label>
         <select required className="input" value={f.serviceId} onChange={set("serviceId")}>
-          <option value="">— Choisir —</option>
-          {services.data?.map((s) => <option key={s.id} value={s.id}>{s.category_name} · {s.name}</option>)}
+          <option value="">{t("— Choisir —")}</option>
+          {services.data?.map((s) => <option key={s.id} value={s.id}>{t(s.category_name)} · {t(s.name)}</option>)}
         </select></div>
-      <div><label className="label">Nom</label><input required className="input" value={f.fullName} onChange={set("fullName")} /></div>
-      <div><label className="label">Téléphone</label><input required type="tel" className="input" value={f.phone} onChange={set("phone")} /></div>
-      <div><label className="label">Description du problème</label><textarea required rows={4} minLength={5} className="input" value={f.description} onChange={set("description")} /></div>
+      <div><label className="label">{t("Nom")}</label><input required className="input" value={f.fullName} onChange={set("fullName")} /></div>
+      <div><label className="label">{t("Téléphone")}</label><input required type="tel" className="input" value={f.phone} onChange={set("phone")} /></div>
+      <div><label className="label">{t("Description du problème")}</label><textarea required rows={4} minLength={5} className="input" value={f.description} onChange={set("description")} /></div>
       <div className="grid grid-cols-2 gap-2">
-        <div><label className="label">Ville</label><input required className="input" value={f.city} onChange={set("city")} /></div>
-        <div><label className="label">Quartier</label><input required className="input" value={f.district} onChange={set("district")} /></div>
+        <div><label className="label">{t("Ville")}</label><input required className="input" value={f.city} onChange={set("city")} /></div>
+        <div><label className="label">{t("Quartier")}</label><input required className="input" value={f.district} onChange={set("district")} /></div>
       </div>
-      <div><label className="label">Adresse</label><input required className="input" value={f.address} onChange={set("address")} /></div>
+      <div><label className="label">{t("Adresse")}</label><input required className="input" value={f.address} onChange={set("address")} /></div>
       <div className="grid grid-cols-2 gap-2">
-        <div><label className="label">Date souhaitée</label><input type="date" className="input" value={f.desiredDate} onChange={set("desiredDate")} /></div>
-        <div><label className="label">Heure souhaitée</label><input type="time" className="input" value={f.desiredTime} onChange={set("desiredTime")} /></div>
+        <div><label className="label">{t("Date souhaitée")}</label><input type="date" className="input" value={f.desiredDate} onChange={set("desiredDate")} /></div>
+        <div><label className="label">{t("Heure souhaitée")}</label><input type="time" className="input" value={f.desiredTime} onChange={set("desiredTime")} /></div>
       </div>
-      <div><label className="label">Photos (facultatif, 5 max, JPEG/PNG/WebP)</label>
+      <div><label className="label">{t("Photos (facultatif, 5 max, JPEG/PNG/WebP)")}</label>
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} className="text-sm" /></div>
-      <button disabled={busy} className="btn-primary w-full">{busy ? "Envoi…" : "Envoyer la demande"}</button>
+      <button disabled={busy} className="btn-primary w-full">{busy ? t("Envoi…") : t("Envoyer la demande")}</button>
     </form>
   );
 }
