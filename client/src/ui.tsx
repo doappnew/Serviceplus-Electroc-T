@@ -115,7 +115,30 @@ function HeaderAccount() {
   );
 }
 
+/** Barre du bas : se cache pendant le défilement vers le bas, revient en remontant ou dès que le défilement s'arrête. */
+function useHideOnScroll() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - last;
+      if (Math.abs(delta) > 6) {
+        setHidden(delta > 0 && y > 60); // cachée en descendant, visible en remontant ou tout en haut
+        last = y;
+      }
+      clearTimeout(idle);
+      idle = setTimeout(() => setHidden(false), 900); // réapparaît quand le défilement s'arrête
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); clearTimeout(idle); };
+  }, []);
+  return hidden;
+}
+
 export function CustomerLayout() {
+  const hideNav = useHideOnScroll();
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col">
       <header className="sticky top-0 z-10 flex items-center gap-3 bg-gradient-to-r from-navy to-blue-900 px-3 py-2 text-white shadow-md">
@@ -127,7 +150,7 @@ export function CustomerLayout() {
         <HeaderAccount />
       </header>
       <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{DISCLAIMER}</p></main>
-      <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white">
+      <nav className={`fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white transition-transform duration-300 ${hideNav ? "translate-y-full" : "translate-y-0"}`}>
         {NAV.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `flex flex-1 flex-col items-center py-2 text-[11px] ${isActive ? "font-bold text-navy" : "text-slate-500"}`}>
             <span className="text-lg leading-none">{icon}</span>{label}
