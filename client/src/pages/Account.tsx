@@ -1,10 +1,46 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { ErrorBox, RequireLogin, useAuth, useLoad } from "../ui";
+import { requestTestnetPayout } from "../pi";
+import { ErrorBox, RequireLogin, useAuth, useLoad, useTestnetStatus } from "../ui";
 
 export default function Account() {
   return <RequireLogin why="Connectez-vous avec Pi pour accéder à votre compte."><Content /></RequireLogin>;
+}
+
+function TestnetBlocks() {
+  const st = useTestnetStatus();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false); // « Envoi de test reçu ✔ » affiché une seule fois, puis plus rien
+  const [err, setErr] = useState("");
+  const s = st.data;
+  if (!s || s.closed) return null;
+  async function receive() {
+    setErr(""); setBusy(true);
+    try { await requestTestnetPayout(); setDone(true); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+  return (
+    <>
+      {s.paymentTestVisible && (
+        <div className="card space-y-2">
+          <h2 className="font-bold">Test de paiement Testnet (facultatif)</h2>
+          <p className="text-sm text-slate-600">Payez un petit montant d'essai en Pi pour vérifier le parcours de paiement. Ouvert à tous les clients : demandez une prestation d'essai, puis réglez le devis reçu.</p>
+          <Link to="/demande" className="btn-navy w-full text-center">Demander une prestation d'essai</Link>
+          <p className="text-xs text-slate-500">Réseau Pi Testnet : aucun Pi réel n'est dépensé.</p>
+        </div>
+      )}
+      {done && <div className="rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-700">Envoi de test reçu ✔</div>}
+      {!done && s.payoutAvailable && (
+        <div className="card space-y-2">
+          <h2 className="font-bold">Test de réception Testnet</h2>
+          <p className="text-sm text-slate-600">Cinq pionniers peuvent recevoir un petit envoi de test de l'application ({s.amount} Pi).</p>
+          {err && <ErrorBox message={err} />}
+          <button className="btn-primary w-full" disabled={busy} onClick={receive}>{busy ? "Envoi en cours…" : "Recevoir mon envoi de test (Testnet)"}</button>
+          <p className="text-xs text-slate-500">Réseau Pi Testnet : aucun Pi réel n'est dépensé.</p>
+        </div>
+      )}
+    </>
+  );
 }
 
 function Content() {
@@ -37,6 +73,8 @@ function Content() {
         <Link to="/paiements" className="card font-semibold">Paiements</Link>
         <Link to="/paiements" className="card font-semibold">Factures</Link>
       </div>
+
+      <TestnetBlocks />
 
       <form onSubmit={save} className="card space-y-2">
         <h2 className="font-bold">Informations personnelles</h2>

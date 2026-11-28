@@ -4,6 +4,7 @@ import { z } from "zod";
 import { q, q1 } from "../db.js";
 import { HttpError, requireCustomer, signToken } from "../auth.js";
 import { PiApiError, verifyPiAccessToken } from "../pi.js";
+import { notifyTestnetOnce } from "../testnet.js";
 
 export const authRouter = Router();
 
@@ -24,6 +25,7 @@ authRouter.post("/auth/pi", async (req, res) => {
     [me.uid, me.username],
   );
   await q("INSERT INTO customer_profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING", [user.id]);
+  await notifyTestnetOnce(user.id);
   res.json({ token: signToken({ id: user.id, role: "customer" }), user: { id: user.id, piUsername: user.pi_username } });
 });
 

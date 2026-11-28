@@ -4,6 +4,8 @@ import { q, q1, withTx } from "../db.js";
 import { HttpError, requireAdmin } from "../auth.js";
 import { MoneyError, computeQuote, toDb, toUnits } from "../money.js";
 import { STATUS_LABELS, notify } from "../notify.js";
+import { CLOSED_KEY, servedCount, testsClosed } from "../testnet.js";
+import { MAX_PIONEERS } from "../testnet-rules.js";
 
 export const adminRouter = Router();
 adminRouter.use("/admin", requireAdmin);
@@ -24,6 +26,20 @@ adminRouter.get("/admin/dashboard", async (_req, res) => {
          FROM quotes qt LEFT JOIN (SELECT quote_id, SUM(amount_pi) paid FROM payments WHERE status='completed' GROUP BY quote_id) p
            ON p.quote_id=qt.id WHERE qt.status='accepted') AS pending_balances_pi`);
   res.json(d);
+});
+
+// ---------- Tests Testnet ----------
+adminRouter.get("/admin/testnet", async (_req, res) => {
+  const list = await q(
+    `SELECT u.pi_username, t.status, t.amount::text AS amount, t.created_at
+       FROM testnet_payouts t JOIN users u ON u.id=t.customer_id ORDER BY t.created_at`,
+  );
+  const ok = await q1("SELECT COUNT(*)::int AS n FROM payments WHERE status='completed'");
+  res.json({ served: await servedCount(), max: MAX_PIONEERS, closed: await testsClosed(), successfulPayments: ok!.n, payouts: list });
+});
+adminRouter.post("/admin/testnet/close", async (_req, res) => {
+  await q("INSERT INTO company_settings (key,value) VALUES ($1,'1') ON CONFLICT (key) DO UPDATE SET value='1'", [CLOSED_KEY]);
+  res.json({ ok: true });
 });
 
 // ---------- Clients ----------

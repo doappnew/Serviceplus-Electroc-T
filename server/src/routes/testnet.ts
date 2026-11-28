@@ -23,7 +23,6 @@ const perAccount = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => `payout:${(req as any).auth?.id ?? "anonyme"}`,
-  validate: { keyGeneratorIpFallback: false } as any,
   message: { error: "Trop de tentatives, réessayez plus tard." },
 });
 

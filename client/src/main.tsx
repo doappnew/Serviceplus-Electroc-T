@@ -14,6 +14,7 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import Dashboard from "./pages/admin/Dashboard";
 import { AdminRequests, AdminRequestDetail } from "./pages/admin/Requests";
 import { AdminCustomers, AdminTechnicians, AdminServices } from "./pages/admin/Manage";
+import TestnetAdmin from "./pages/admin/Testnet";
 import Finance from "./pages/admin/Finance";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -40,6 +41,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="techniciens" element={<AdminTechnicians />} />
             <Route path="prestations" element={<AdminServices />} />
             <Route path="finance" element={<Finance />} />
+            <Route path="testnet" element={<TestnetAdmin />} />
           </Route>
         </Routes>
         </Splash>

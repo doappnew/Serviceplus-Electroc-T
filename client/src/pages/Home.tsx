@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ErrorBox, Logo, PriceTag, Spinner, useAuth, useLoad } from "../ui";
+import { ErrorBox, Logo, PriceTag, Spinner, useAuth, useLoad, useTestnetStatus } from "../ui";
 import { hasPi } from "../pi";
 
 const SLIDES = [
@@ -23,6 +23,17 @@ function LoginBar() {
       {!hasPi() && <p className="text-center text-xs text-amber-700">Ouvrez l'application dans Pi Browser pour vous connecter.</p>}
       {err && <ErrorBox message={err} />}
     </div>
+  );
+}
+
+function TestnetBanner() {
+  const st = useTestnetStatus();
+  if (!st.data?.payoutAvailable) return null;
+  return (
+    <Link to="/compte" className="card block border-l-4 border-volt text-sm">
+      <div className="font-semibold text-navy">Test Testnet : recevez un envoi de test</div>
+      <div className="text-slate-600">Cinq pionniers peuvent recevoir un petit envoi. Ouvrez Compte pour participer. Aucun Pi réel n'est utilisé.</div>
+    </Link>
   );
 }
 
@@ -57,6 +68,7 @@ export default function Home() {
   return (
     <div className="space-y-6">
       <LoginBar />
+      <TestnetBanner />
       <Hero />
 
       {(promos.data?.length ?? 0) > 0 && (

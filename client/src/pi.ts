@@ -69,3 +69,14 @@ export async function payWithPi(quoteId: string, kind: "deposit" | "balance" | "
     );
   });
 }
+
+/** Test de réception Testnet : le droit "wallet_address" n'est demandé qu'au clic sur le bouton. */
+export async function requestTestnetPayout(): Promise<{ amount: string }> {
+  init();
+  try {
+    await window.Pi.authenticate(["username", "payments", "wallet_address"], () => undefined);
+  } catch {
+    throw new Error("Autorisation refusée : l'adresse du portefeuille est nécessaire pour recevoir l'envoi de test.");
+  }
+  return api<{ amount: string }>("/testnet-payout", { method: "POST" });
+}

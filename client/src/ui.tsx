@@ -69,6 +69,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthCtx.Provider value={{ user, login, logout, loading }}>{children}</AuthCtx.Provider>;
 }
 
+export const DISCLAIMER = "Application indépendante, non affiliée à Pi Network ni approuvée par lui.";
+
+export interface TestnetStatus { closed: boolean; received: boolean; payoutAvailable: boolean; paymentTestVisible: boolean; amount: string; maxPioneers: number }
+/** État des tests Testnet (blocs, bouton, bannière) : uniquement pour un client connecté. */
+export function useTestnetStatus() {
+  const { user } = useAuth();
+  return useLoad<TestnetStatus>(user ? "/testnet/status" : null, "customer", [user?.id]);
+}
+
 export function LoginPrompt({ why }: { why: string }) {
   const { login } = useAuth();
   const [err, setErr] = useState("");
@@ -80,6 +89,7 @@ export function LoginPrompt({ why }: { why: string }) {
       {err && <div className="mt-2"><ErrorBox message={err} /></div>}
       <button className="btn-primary mt-4 w-full" onClick={() => login().catch((e) => setErr(e.message))}>Se connecter avec Pi Network</button>
       <p className="mt-2 text-xs text-slate-500">Votre phrase secrète ne vous est jamais demandée.</p>
+      <p className="mt-2 text-[11px] text-slate-400">{DISCLAIMER}</p>
     </div>
   );
 }
@@ -102,7 +112,7 @@ export function CustomerLayout() {
         <Logo size={44} />
         <div className="text-[11px] leading-tight text-volt">Votre partenaire en<br />électricité générale</div>
       </header>
-      <main className="flex-1 p-4 pb-24"><Outlet /></main>
+      <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{DISCLAIMER}</p></main>
       <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white">
         {NAV.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `flex flex-1 flex-col items-center py-2 text-[11px] ${isActive ? "font-bold text-navy" : "text-slate-500"}`}>
@@ -117,7 +127,7 @@ export function CustomerLayout() {
 // ---------- Mise en page admin ----------
 const ADMIN_NAV = [
   ["/admin", "Tableau de bord"], ["/admin/demandes", "Demandes"], ["/admin/clients", "Clients"],
-  ["/admin/techniciens", "Techniciens"], ["/admin/prestations", "Prestations"], ["/admin/finance", "Finance Pi"],
+  ["/admin/techniciens", "Techniciens"], ["/admin/prestations", "Prestations"], ["/admin/finance", "Finance Pi"], ["/admin/testnet", "Tests Testnet"],
 ] as const;
 
 export function AdminLayout() {
