@@ -18,9 +18,8 @@ export default function Splash({ children }: { children: ReactNode }) {
       {children}
       {phase !== "done" && (
         <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-navy to-blue-900 px-6 text-center text-white transition-opacity duration-500 ${phase === "fade" ? "opacity-0" : "opacity-100"}`}>
-          <Logo size={88} />
-          <h1 className="mt-5 text-2xl font-extrabold">Bienvenue chez SERVICESPLUS ELECTRIC</h1>
-          <p className="mt-2 text-volt">Votre partenaire en électricité générale</p>
+          <Logo size={150} />
+          <h1 className="mt-6 text-xl font-extrabold">Bienvenue</h1>
           <p className="mt-6 text-sm text-blue-200">Devis et paiements exclusivement en Pi (π)</p>
           <div className="mt-8 h-1 w-40 overflow-hidden rounded bg-white/20"><div className="h-full w-full origin-left animate-[splash_2.5s_linear_forwards] bg-volt" /></div>
         </div>

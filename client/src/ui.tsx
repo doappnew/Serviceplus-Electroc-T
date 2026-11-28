@@ -5,13 +5,7 @@ import { STATUS_LABELS } from "./money";
 import { hasPi, piLogin } from "./pi";
 
 export function Logo({ size = 36 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-label="SERVICESPLUS ELECTRIC">
-      <rect width="48" height="48" rx="12" fill="#0b1f4b" />
-      <path d="M8 24 24 10l16 14v14H8z" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M26 14 18 27h6l-2 9 9-14h-6z" fill="#f5c400" />
-    </svg>
-  );
+  return <img src="/logo.webp" alt="SERVICESPLUS ELECTRIC" height={size} style={{ height: size, width: "auto" }} className="rounded-lg bg-white object-contain p-0.5" />;
 }
 
 export function StatusBadge({ status }: { status: string }) {
@@ -92,8 +86,8 @@ export function CustomerLayout() {
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col">
       <header className="sticky top-0 z-10 flex items-center gap-3 bg-navy px-4 py-3 text-white">
-        <Logo size={32} />
-        <div><div className="text-sm font-bold leading-tight">SERVICESPLUS ELECTRIC</div><div className="text-[11px] text-volt">Votre partenaire en électricité générale</div></div>
+        <Logo size={44} />
+        <div className="text-[11px] leading-tight text-volt">Votre partenaire en<br />électricité générale</div>
       </header>
       <main className="flex-1 p-4 pb-24"><Outlet /></main>
       <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white">
