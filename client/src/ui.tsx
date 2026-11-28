@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { api, getToken, setToken } from "./api";
 import { STATUS_LABELS } from "./money";
 import { hasPi, piLogin } from "./pi";
@@ -105,12 +105,26 @@ const NAV = [
   ["/", "Accueil", "🏠"], ["/services", "Services", "🔧"], ["/commandes", "Commandes", "📋"], ["/paiements", "Paiements", "π"], ["/compte", "Compte", "👤"],
 ] as const;
 
+function HeaderAccount() {
+  const { user, login, loading } = useAuth();
+  if (loading) return null;
+  if (user)
+    return <Link to="/compte" className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/25">👤 π {user.piUsername}</Link>;
+  return (
+    <button onClick={() => login().catch(() => undefined)} className="shrink-0 rounded-full bg-volt px-3 py-1.5 text-xs font-bold text-navy shadow">π Connexion</button>
+  );
+}
+
 export function CustomerLayout() {
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col">
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-navy px-4 py-3 text-white">
-        <Logo size={44} />
-        <div className="text-[11px] leading-tight text-volt">Votre partenaire en<br />électricité générale</div>
+      <header className="sticky top-0 z-10 flex items-center gap-3 bg-gradient-to-r from-navy to-blue-900 px-3 py-2 text-white shadow-md">
+        <Link to="/" aria-label="Accueil"><Logo size={46} /></Link>
+        <div className="min-w-0 flex-1 border-l border-white/20 pl-3">
+          <div className="text-[13px] font-extrabold leading-tight tracking-wide">SERVICESPLUS <span className="text-volt">ELECTRIC</span></div>
+          <div className="text-[10px] leading-tight text-blue-200">Votre partenaire en électricité générale</div>
+        </div>
+        <HeaderAccount />
       </header>
       <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{DISCLAIMER}</p></main>
       <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white">
