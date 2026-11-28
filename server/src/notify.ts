@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { q } from "./db.js";
 
 export const STATUS_LABELS: Record<string, string> = {
+  awaiting_payment: "En attente de paiement",
   new: "Nouvelle demande",
   study: "En étude",
   quote_sent: "Devis envoyé",

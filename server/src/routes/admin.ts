@@ -68,7 +68,7 @@ adminRouter.get("/admin/requests", async (req, res) => {
               t.full_name AS technician_name, qt.total_pi, qt.status AS quote_status
          FROM service_requests r LEFT JOIN services s ON s.id=r.service_id
          LEFT JOIN technicians t ON t.id=r.technician_id LEFT JOIN quotes qt ON qt.request_id=r.id
-        WHERE ($1::text IS NULL OR r.status=$1) ORDER BY r.created_at DESC`,
+        WHERE r.status<>'awaiting_payment' AND ($1::text IS NULL OR r.status=$1) ORDER BY r.created_at DESC`,
       [status],
     ),
   );
@@ -158,6 +158,7 @@ adminRouter.post("/admin/quotes", async (req, res) => {
   const existing = await q1("SELECT id,status FROM quotes WHERE request_id=$1", [b.requestId]);
   if (existing?.status === "accepted") throw new HttpError(409, "Devis déjà accepté : non modifiable");
   if (r.status === "cancelled") throw new HttpError(409, "Demande annulée");
+  if (r.status === "awaiting_payment") throw new HttpError(409, "Les frais de demande de devis ne sont pas encore payés");
 
   const id = await withTx(async (c) => {
     let qid: string;

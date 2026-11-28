@@ -26,6 +26,7 @@ export function pi(v: string | number | null | undefined): string {
 }
 
 export const STATUS_LABELS: Record<string, string> = {
+  awaiting_payment: "En attente de paiement",
   new: "Nouvelle demande",
   study: "En étude",
   quote_sent: "Devis envoyé",
@@ -39,4 +40,4 @@ export const STATUS_LABELS: Record<string, string> = {
 export const PAY_LABELS: Record<string, string> = {
   pending: "En attente", approved: "En cours", completed: "Confirmé", failed: "Échoué", cancelled: "Annulé",
 };
-export const KIND_LABELS: Record<string, string> = { deposit: "Acompte", balance: "Solde", full: "Totalité" };
+export const KIND_LABELS: Record<string, string> = { deposit: "Acompte", balance: "Solde", full: "Totalité", request_fee: "Frais de demande de devis" };

@@ -35,8 +35,8 @@ export async function piLogin(): Promise<{ id: string; piUsername: string }> {
   return out.user;
 }
 
-/** Paiement Pi : le serveur fixe le montant, approuve, puis vérifie et confirme. */
-export async function payWithPi(quoteId: string, kind: "deposit" | "balance" | "full"): Promise<void> {
+/** Exécute un paiement Pi : le serveur fixe le montant, approuve, puis vérifie et confirme. */
+async function runPayment(prepare: () => Promise<{ paymentId: string; amount: number; memo: string }>): Promise<void> {
   init();
   try {
     // Droit de paiement demandé juste avant le paiement.
@@ -47,7 +47,7 @@ export async function payWithPi(quoteId: string, kind: "deposit" | "balance" | "
   } catch {
     throw new Error("Les paiements Pi ne sont pas activés pour votre compte ou ont été refusés. Autorisez « paiements » puis réessayez.");
   }
-  const prep = await api<{ paymentId: string; amount: number; memo: string }>("/payments/prepare", { body: { quoteId, kind } });
+  const prep = await prepare();
   await new Promise<void>((resolve, reject) => {
     window.Pi.createPayment(
       { amount: prep.amount, memo: prep.memo, metadata: { paymentId: prep.paymentId } },
@@ -69,6 +69,14 @@ export async function payWithPi(quoteId: string, kind: "deposit" | "balance" | "
     );
   });
 }
+
+/** Paiement d'un devis accepté (acompte, solde ou totalité). */
+export const payWithPi = (quoteId: string, kind: "deposit" | "balance" | "full") =>
+  runPayment(() => api("/payments/prepare", { body: { quoteId, kind } }));
+
+/** Paiement des frais de demande de devis, avant l'envoi de la demande. */
+export const payRequestFee = (requestId: string) =>
+  runPayment(() => api("/payments/prepare-request-fee", { body: { requestId } }));
 
 /** Test de réception Testnet : le droit "wallet_address" n'est demandé qu'au clic sur le bouton. */
 export async function requestTestnetPayout(): Promise<{ amount: string }> {

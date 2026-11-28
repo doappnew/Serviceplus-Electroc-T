@@ -90,6 +90,11 @@ CREATE TABLE IF NOT EXISTS service_requests (
 CREATE INDEX IF NOT EXISTS idx_requests_user ON service_requests(user_id);
 CREATE INDEX IF NOT EXISTS idx_requests_status ON service_requests(status);
 
+-- Frais de demande de devis : une demande est « awaiting_payment » tant que les frais ne sont pas payés.
+ALTER TABLE service_requests DROP CONSTRAINT IF EXISTS service_requests_status_check;
+ALTER TABLE service_requests ADD CONSTRAINT service_requests_status_check CHECK (status IN
+  ('awaiting_payment','new','study','quote_sent','quote_accepted','scheduled','in_progress','done','cancelled'));
+
 -- 8. request_images
 CREATE TABLE IF NOT EXISTS request_images (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -170,6 +175,14 @@ CREATE TABLE IF NOT EXISTS payments (
   completed_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_payments_quote ON payments(quote_id);
+-- Paiement des frais de demande de devis (pas de devis associé).
+ALTER TABLE payments ALTER COLUMN quote_id DROP NOT NULL;
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_kind_check;
+ALTER TABLE payments ADD CONSTRAINT payments_kind_check CHECK (kind IN ('deposit','balance','full','request_fee'));
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_quote_required;
+ALTER TABLE payments ADD CONSTRAINT payments_quote_required CHECK (kind = 'request_fee' OR quote_id IS NOT NULL);
+-- Un seul paiement de frais confirmé par demande.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_payments_request_fee_done ON payments(request_id) WHERE kind='request_fee' AND status='completed';
 
 -- 14. pi_transactions (journal des échanges avec l'API Pi)
 CREATE TABLE IF NOT EXISTS pi_transactions (

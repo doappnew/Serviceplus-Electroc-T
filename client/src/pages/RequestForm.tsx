@@ -1,3 +1,4 @@
+import { payRequestFee } from "../pi";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -21,7 +22,8 @@ function Form() {
   const [files, setFiles] = useState<File[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ id: string; reference: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; reference: string; feeRequired?: boolean; feePi?: string | null } | null>(null);
+  const [paid, setPaid] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
 
   useEffect(() => {
@@ -40,13 +42,32 @@ function Form() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
 
+  async function payFee() {
+    if (!done) return;
+    setErr(""); setBusy(true);
+    try { await payRequestFee(done.id); setPaid(true); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+
+  if (done && done.feeRequired && !paid) return (
+    <div className="card text-center">
+      <div className="text-4xl">🧾</div>
+      <h2 className="mt-2 text-lg font-bold">{t("Frais de demande de devis")}</h2>
+      <p className="mt-1 text-sm">{t("Votre référence :")}</p>
+      <p className="my-2 rounded-lg bg-slate-100 py-2 font-mono text-lg font-bold">{done.reference}</p>
+      <p className="text-sm text-slate-600">{t("Pour envoyer votre demande au prestataire, payez les frais de demande de devis en Pi :")} <b>{done.feePi} π</b></p>
+      {err && <ErrorBox message={err} />}
+      <button disabled={busy} className="btn-primary mt-4 w-full" onClick={payFee}>{busy ? t("Veuillez patienter…") : t("Payer les frais en Pi")}</button>
+      <Link to={`/commandes/${done.id}`} className="mt-3 block text-sm text-slate-500 underline">{t("Payer plus tard depuis ma demande")}</Link>
+    </div>
+  );
+
   if (done) return (
     <div className="card text-center">
       <div className="text-4xl">✅</div>
       <h2 className="mt-2 text-lg font-bold text-ok">{t("Demande envoyée")}</h2>
       <p className="mt-1 text-sm">{t("Votre référence :")}</p>
       <p className="my-2 rounded-lg bg-slate-100 py-2 font-mono text-lg font-bold">{done.reference}</p>
-      <p className="text-sm text-slate-600">{t("Vous recevrez un devis en Pi. Aucun paiement n'est demandé avant que vous ayez accepté le devis.")}</p>
+      <p className="text-sm text-slate-600">{t("Le prestataire va établir votre devis en Pi. Vous le recevrez dans le suivi de votre demande et pourrez alors payer ou décliner.")}</p>
       <Link to={`/commandes/${done.id}`} className="btn-navy mt-4">{t("Suivre ma demande")}</Link>
     </div>
   );

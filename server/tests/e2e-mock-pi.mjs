@@ -54,6 +54,30 @@ try {
   const created = await call("POST", "/api/requests", { token: alice.token, form });
   assert.equal(created.status, 201); assert.match(created.body.reference, /^SPE-\d{8}-/); ok("demande créée, référence " + created.body.reference);
   const rid = created.body.id;
+  assert.equal(created.body.feeRequired, true); assert.equal(created.body.feePi, "0.5"); ok("frais de demande exigés : 0.5 Pi");
+  assert.equal((await call("GET", `/api/requests/${rid}`, { token: alice.token })).body.request.status, "awaiting_payment");
+  assert.equal((await call("GET", "/api/admin/requests", { token: admin })).body.some((r) => r.id === rid), false); ok("demande non payée invisible pour l'admin");
+  assert.equal((await call("POST", "/api/admin/quotes", { token: admin, json: { requestId: rid, description: "Essai avant paiement", validUntil: "2099-12-31", items: [{ label: "a", quantity: 1, unitPrice: "1" }], labor: "1", extraFees: "0", deposit: "0" } })).status, 409); ok("devis impossible avant paiement des frais");
+  const feeFlow = async (tamper) => {
+    const prep = await call("POST", "/api/payments/prepare-request-fee", { token: alice.token, json: { requestId: rid } });
+    assert.equal(prep.status, 200, JSON.stringify(prep.body)); assert.equal(prep.body.amount, 0.5);
+    const piId = "PIFEE-" + Math.random().toString(36).slice(2);
+    pi.set(piId, { identifier: piId, user_uid: "uid-alice", amount: tamper ?? 0.5, memo: prep.body.memo, metadata: { paymentId: prep.body.paymentId }, to_address: "G...",
+      status: { developer_approved: false, transaction_verified: false, developer_completed: false, cancelled: false, user_cancelled: false }, transaction: null });
+    return { piId, paymentId: prep.body.paymentId };
+  };
+  let fee = await feeFlow(0.1);
+  assert.equal((await call("POST", "/api/payments/approve", { token: alice.token, json: { paymentId: fee.paymentId, piPaymentId: fee.piId } })).status, 400); ok("frais : montant Pi falsifié refusé");
+  fee = await feeFlow();
+  assert.equal((await call("POST", "/api/payments/approve", { token: alice.token, json: { paymentId: fee.paymentId, piPaymentId: fee.piId } })).status, 200);
+  assert.equal((await call("POST", "/api/payments/complete", { token: alice.token, json: { paymentId: fee.paymentId, piPaymentId: fee.piId, txid: "tx-fake-9" } })).status, 409);
+  assert.equal((await call("GET", `/api/requests/${rid}`, { token: alice.token })).body.request.status, "awaiting_payment"); ok("frais non confirmés sans transaction vérifiée : demande toujours bloquée");
+  Object.assign(pi.get(fee.piId), { transaction: { txid: "TX-FEE-1", verified: true } });
+  assert.equal((await call("POST", "/api/payments/complete", { token: alice.token, json: { paymentId: fee.paymentId, piPaymentId: fee.piId, txid: "TX-FEE-1" } })).status, 200);
+  assert.equal((await call("POST", "/api/payments/complete", { token: alice.token, json: { paymentId: fee.paymentId, piPaymentId: fee.piId } })).body.already, true);
+  assert.equal((await call("GET", `/api/requests/${rid}`, { token: alice.token })).body.request.status, "new");
+  assert.equal((await call("GET", "/api/admin/requests", { token: admin })).body.some((r) => r.id === rid), true); ok("frais payés : demande envoyée et visible par l'admin");
+  assert.equal((await call("POST", "/api/payments/prepare-request-fee", { token: alice.token, json: { requestId: rid } })).status, 409); ok("frais déjà payés : pas de second paiement");
 
   const quote = await call("POST", "/api/admin/quotes", { token: admin, json: {
     requestId: rid, description: "Remplacement prise", validUntil: "2099-12-31",
@@ -102,7 +126,7 @@ try {
   assert.equal((await call("POST", "/api/payments/complete", { token: alice.token, json: { paymentId: f.paymentId, piPaymentId: f.piId } })).status, 200); ok("solde 15 Pi confirmé");
 
   const dash = (await call("GET", "/api/admin/dashboard", { token: admin })).body;
-  assert.equal(dash.revenue_pi, "25.0000000"); assert.equal(dash.deposits_pi, "10.0000000"); assert.equal(dash.pending_balances_pi, "0.0000000"); ok("tableau de bord : 25 Pi reçus, 10 Pi d'acompte, 0 Pi en attente");
+  assert.equal(dash.revenue_pi, "25.5000000"); assert.equal(dash.deposits_pi, "10.0000000"); assert.equal(dash.pending_balances_pi, "0.0000000"); ok("tableau de bord : 25.5 Pi reçus (dont 0.5 de frais), 10 Pi d'acompte, 0 Pi en attente");
 
   const invs = (await call("GET", "/api/invoices", { token: alice.token })).body;
   assert.equal(invs.length, 1); assert.equal(invs[0].status, "paid"); assert.equal(invs[0].balance_pi, "0.0000000");

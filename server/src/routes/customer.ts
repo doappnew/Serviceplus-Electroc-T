@@ -9,6 +9,7 @@ import { HttpError, requireAny, requireCustomer } from "../auth.js";
 import { config } from "../config.js";
 import { newReference, notify } from "../notify.js";
 import { streamInvoicePdf } from "../pdf.js";
+import { toUnits } from "../money.js";
 
 export const customerRouter = Router();
 
@@ -28,6 +29,12 @@ const upload = multer({
 });
 
 // ---------- Demandes d'intervention ----------
+/** Frais de demande de devis, en unités de 1e-7 Pi (0 = désactivé). */
+export function requestFeeUnits(): bigint {
+  try { const u = toUnits(config.requestFeePi); return u > 0n ? u : 0n; } catch { return toUnits("0.5"); }
+}
+export const requestFeeString = () => (requestFeeUnits() > 0n ? config.requestFeePi.replace(",", ".") : null);
+
 const requestSchema = z.object({
   fullName: z.string().min(2).max(120),
   phone: z.string().min(6).max(30),
@@ -45,20 +52,25 @@ customerRouter.post("/requests", requireCustomer, upload.array("photos", 5), asy
   if (!(await q1("SELECT 1 FROM services WHERE id=$1 AND active", [b.serviceId]))) throw new HttpError(400, "Service inconnu");
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   const reference = newReference();
+  const feeRequired = requestFeeUnits() > 0n;
   const id = await withTx(async (c) => {
     const r = await c.query(
-      `INSERT INTO service_requests (reference,user_id,service_id,full_name,phone,description,city,district,address,desired_date,desired_time)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-      [reference, req.auth!.id, b.serviceId, b.fullName, b.phone, b.description, b.city, b.district, b.address, b.desiredDate || null, b.desiredTime || null],
+      `INSERT INTO service_requests (reference,user_id,service_id,full_name,phone,description,city,district,address,desired_date,desired_time,status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+      [reference, req.auth!.id, b.serviceId, b.fullName, b.phone, b.description, b.city, b.district, b.address, b.desiredDate || null, b.desiredTime || null, feeRequired ? "awaiting_payment" : "new"],
     );
     const rid = r.rows[0].id as string;
     for (const f of files)
       await c.query("INSERT INTO request_images (request_id,file_name,mime_type) VALUES ($1,$2,$3)", [rid, f.filename, f.mimetype]);
-    await c.query("INSERT INTO intervention_history (request_id,status,note) VALUES ($1,'new','Demande reçue')", [rid]);
-    await notify(req.auth!.id, "Demande reçue", `Votre demande ${reference} a bien été reçue.`, c);
+    if (feeRequired) {
+      await c.query("INSERT INTO intervention_history (request_id,status,note) VALUES ($1,'awaiting_payment','En attente du paiement des frais de demande de devis')", [rid]);
+    } else {
+      await c.query("INSERT INTO intervention_history (request_id,status,note) VALUES ($1,'new','Demande reçue')", [rid]);
+      await notify(req.auth!.id, "Demande reçue", `Votre demande ${reference} a bien été reçue.`, c);
+    }
     return rid;
   });
-  res.status(201).json({ id, reference });
+  res.status(201).json({ id, reference, feeRequired, feePi: feeRequired ? requestFeeString() : null });
 });
 
 customerRouter.get("/requests", requireCustomer, async (req, res) => {
@@ -85,19 +97,19 @@ customerRouter.get("/requests/:id", requireCustomer, async (req, res) => {
   if (!r) throw new HttpError(404, "Demande introuvable");
   const quote = await q1("SELECT * FROM quotes WHERE request_id=$1 AND status<>'draft'", [r.id]);
   const items = quote ? await q("SELECT * FROM quote_items WHERE quote_id=$1", [quote.id]) : [];
-  const payments = quote ? await q("SELECT * FROM payments WHERE quote_id=$1 ORDER BY created_at", [quote.id]) : [];
+  const payments = await q("SELECT * FROM payments WHERE request_id=$1 AND (quote_id=$2 OR kind='request_fee') ORDER BY created_at", [r.id, quote?.id ?? null]);
   const paid = quote
     ? (await q1("SELECT COALESCE(SUM(amount_pi),0)::text AS s FROM payments WHERE quote_id=$1 AND status='completed'", [quote.id]))!.s
     : "0";
   const history = await q("SELECT status,note,created_at FROM intervention_history WHERE request_id=$1 ORDER BY created_at", [r.id]);
   const images = await q("SELECT id FROM request_images WHERE request_id=$1", [r.id]);
-  res.json({ request: r, quote, items, payments, paid_pi: paid, history, images });
+  res.json({ request: r, quote, items, payments, paid_pi: paid, history, images, feePi: requestFeeString() });
 });
 
 customerRouter.post("/requests/:id/cancel", requireCustomer, async (req, res) => {
   const r = await q1("SELECT id,status FROM service_requests WHERE id=$1 AND user_id=$2", [req.params.id, req.auth!.id]);
   if (!r) throw new HttpError(404, "Demande introuvable");
-  if (!["new", "study", "quote_sent"].includes(r.status)) throw new HttpError(409, "Annulation impossible à ce stade");
+  if (!["awaiting_payment", "new", "study", "quote_sent"].includes(r.status)) throw new HttpError(409, "Annulation impossible à ce stade");
   await withTx(async (c) => {
     await c.query("UPDATE service_requests SET status='cancelled', updated_at=now() WHERE id=$1", [r.id]);
     await c.query("UPDATE quotes SET status='refused' WHERE request_id=$1 AND status IN ('draft','sent')", [r.id]);

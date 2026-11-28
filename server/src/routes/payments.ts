@@ -14,6 +14,7 @@ import {
   type PiPayment,
 } from "../pi.js";
 import { notify } from "../notify.js";
+import { requestFeeUnits } from "./customer.js";
 import { fmtPi } from "../pdf.js";
 
 export const paymentsRouter = Router();
@@ -80,6 +81,34 @@ paymentsRouter.post("/payments/prepare", requireCustomer, async (req, res) => {
   res.json({ paymentId: id, amount: Number(amountStr), memo: `SERVICESPLUS ELECTRIC ${qt.number} (${b.kind})` });
 });
 
+/** Frais de demande de devis : le SERVEUR fixe le montant, payé avant l'envoi de la demande. */
+paymentsRouter.post("/payments/prepare-request-fee", requireCustomer, async (req, res) => {
+  const b = z.object({ requestId: z.string().uuid() }).parse(req.body);
+  const amount = requestFeeUnits();
+  if (amount <= 0n) throw new HttpError(409, "Aucun frais de demande n'est requis");
+  if (exceedsMaxPayment(amount, config.piMaxPayment))
+    throw new HttpError(409, `Montant maximal autorisé pendant la phase de test : ${config.piMaxPayment} Pi.`);
+  const { id, reference } = await withTx(async (c) => {
+    const r = (await c.query("SELECT id,reference,status FROM service_requests WHERE id=$1 AND user_id=$2 FOR UPDATE", [b.requestId, req.auth!.id])).rows[0];
+    if (!r) throw new HttpError(404, "Demande introuvable");
+    if (r.status !== "awaiting_payment") throw new HttpError(409, "Les frais de cette demande ne sont plus à payer");
+    const busy = (await c.query("SELECT 1 FROM payments WHERE request_id=$1 AND kind='request_fee' AND status='approved'", [r.id])).rows[0];
+    if (busy) throw new HttpError(409, "Un paiement est déjà en cours pour cette demande");
+    const open = (await c.query(
+      "SELECT id FROM payments WHERE request_id=$1 AND kind='request_fee' AND status='pending' AND pi_payment_id IS NULL AND amount_pi=$2",
+      [r.id, toDb(amount)],
+    )).rows[0];
+    if (open) return { id: open.id as string, reference: r.reference as string };
+    const p = (await c.query(
+      "INSERT INTO payments (request_id,quote_id,user_id,kind,amount_pi) VALUES ($1,NULL,$2,'request_fee',$3) RETURNING id",
+      [r.id, req.auth!.id, toDb(amount)],
+    )).rows[0];
+    return { id: p.id as string, reference: r.reference as string };
+  });
+  const amountStr = toDb(amount).replace(/0+$/, "").replace(/\.$/, "");
+  res.json({ paymentId: id, amount: Number(amountStr), memo: `SERVICESPLUS ELECTRIC ${reference} (frais de devis)` });
+});
+
 /** Étape 4-5 : approbation serveur, après contrôle strict du paiement Pi. */
 paymentsRouter.post("/payments/approve", requireCustomer, async (req, res) => {
   const b = z.object({ paymentId: z.string().uuid(), piPaymentId: z.string().min(5) }).parse(req.body);
@@ -138,6 +167,14 @@ export async function finalizePayment(paymentId: string, piPaymentId: string, tx
       txid,
       JSON.stringify({ amount: pi.amount, verified: true }),
     ]);
+    if (upd.rows[0].kind === "request_fee") {
+      const r = await c.query("UPDATE service_requests SET status='new', updated_at=now() WHERE id=$1 AND status='awaiting_payment' RETURNING reference", [row.request_id]);
+      if (r.rowCount) {
+        await c.query("INSERT INTO intervention_history (request_id,status,note) VALUES ($1,'new','Frais payés — demande reçue')", [row.request_id]);
+        await notify(row.user_id, "Demande reçue", `Frais de ${fmtPi(row.amount_pi)} reçus : votre demande ${r.rows[0].reference} a bien été envoyée.`, c);
+      }
+      return;
+    }
     const qt = (await c.query("SELECT * FROM quotes WHERE id=$1", [row.quote_id])).rows[0];
     const paid = toUnits((await c.query("SELECT COALESCE(SUM(amount_pi),0)::text AS s FROM payments WHERE quote_id=$1 AND status='completed'", [row.quote_id])).rows[0].s);
     const total = toUnits(qt.total_pi);

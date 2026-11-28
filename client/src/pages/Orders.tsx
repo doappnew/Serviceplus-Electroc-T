@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, blobUrl } from "../api";
 import { KIND_LABELS, PAY_LABELS, STATUS_LABELS, pi } from "../money";
-import { payWithPi } from "../pi";
+import { payRequestFee, payWithPi } from "../pi";
 import { ErrorBox, RequireLogin, Spinner, StatusBadge, useLoad } from "../ui";
 import { useLang } from "../i18n";
 
@@ -77,7 +77,13 @@ function Detail() {
         <p className="mt-1 text-xs text-slate-500">{r.address}, {r.district}, {r.city}</p>
         {r.technician_name && <p className="mt-1 text-xs">{t("Technicien : ")}<b>{r.technician_name}</b> ({r.technician_phone})</p>}
         {images.length > 0 && <div className="mt-2 flex gap-2">{images.map((i: any) => <Photo key={i.id} id={i.id} />)}</div>}
-        {["new", "study", "quote_sent"].includes(r.status) && (
+        {r.status === "awaiting_payment" && (
+          <div className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">
+            <p>{t("Les frais de demande de devis restent à payer pour envoyer votre demande :")} <b>{data.feePi} π</b></p>
+            <button disabled={busy} className="btn-primary mt-2 w-full" onClick={() => act(() => payRequestFee(r.id), t("Frais payés en Pi ✔ Demande envoyée"))}>{t("Payer les frais en Pi")}</button>
+          </div>
+        )}
+        {["awaiting_payment", "new", "study", "quote_sent"].includes(r.status) && (
           <button disabled={busy} className="btn-danger mt-3" onClick={() => confirm(t("Annuler cette demande ?")) && act(() => api(`/requests/${r.id}/cancel`, { method: "POST" }), t("Demande annulée"))}>{t("Annuler la demande")}</button>
         )}
       </div>
@@ -102,8 +108,8 @@ function Detail() {
 
           {quote.status === "sent" && (
             <div className="mt-3 flex gap-2">
-              <button disabled={busy} className="btn-ok flex-1" onClick={() => act(() => api(`/quotes/${quote.id}/accept`, { method: "POST" }), t("Devis accepté. Vous pouvez maintenant payer en Pi."))}>{t("Accepter le devis")}</button>
-              <button disabled={busy} className="btn-danger flex-1" onClick={() => act(() => api(`/quotes/${quote.id}/refuse`, { method: "POST" }), t("Devis refusé"))}>{t("Refuser")}</button>
+              <button disabled={busy} className="btn-ok flex-1" onClick={() => act(async () => { await api(`/quotes/${quote.id}/accept`, { method: "POST" }); await payWithPi(quote.id, Number(quote.deposit_pi) > 0 ? "deposit" : "full"); }, t("Paiement confirmé en Pi ✔"))}>{t("Payer maintenant")}</button>
+              <button disabled={busy} className="btn-danger flex-1" onClick={() => act(() => api(`/quotes/${quote.id}/refuse`, { method: "POST" }), t("Devis refusé"))}>{t("Décliner")}</button>
             </div>
           )}
 
