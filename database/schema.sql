@@ -234,4 +234,13 @@ CREATE TABLE IF NOT EXISTS promotions (
   ends_at DATE
 );
 
--- Sécurité : le backend est le seul accès à la base (clé de service côté serveur).
+-- Sécurité : RLS activée sur toutes les tables, sans aucune policy.
+-- L'API publique Supabase (clé anon) ne peut donc rien lire ni écrire ;
+-- seul le backend (connexion Postgres directe) accède aux données.
+DO $$
+DECLARE t text;
+BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+END $$;
