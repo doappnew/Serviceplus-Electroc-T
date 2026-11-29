@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, blobUrl } from "../../api";
 import { KIND_LABELS, PAY_LABELS, STATUS_LABELS, pi, parseUnits, unitsToPi } from "../../money";
@@ -48,7 +48,7 @@ function Photo({ id }: { id: string }) {
 interface Row { label: string; quantity: string; unit: string; unitPrice: string }
 const UNITS = ["unité", "pièce", "m", "lot", "kg", "ensemble", "point", "h", "forfait"];
 
-function QuoteEditor({ requestId, quote, items, onChange }: { requestId: string; quote: any; items: any[]; onChange: () => void }) {
+function QuoteEditor({ requestId, quote, items, onChange }: { requestId: string; quote: any; items: any[]; onChange: (notice?: string) => void }) {
   const locked = quote?.status === "accepted";
   const [desc, setDesc] = useState(quote?.description ?? "");
   const [valid, setValid] = useState(quote?.valid_until?.slice(0, 10) ?? new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10));
@@ -84,7 +84,7 @@ function QuoteEditor({ requestId, quote, items, onChange }: { requestId: string;
       };
       const saved = await api<{ id: string }>("/admin/quotes", { body, role: "admin" });
       if (send) await api(`/admin/quotes/${saved.id}/send`, { method: "POST", role: "admin" });
-      onChange();
+      onChange(send ? "✔ Devis envoyé au client. Il le voit dans le suivi de sa demande et reçoit une notification." : "Brouillon enregistré. Il n'a pas encore été envoyé au client.");
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
 
@@ -130,7 +130,7 @@ function QuoteEditor({ requestId, quote, items, onChange }: { requestId: string;
       {!locked && (
         <div className="flex gap-2">
           <button disabled={busy || !calc} className="btn-ghost flex-1" onClick={() => save(false)}>Enregistrer le brouillon</button>
-          <button disabled={busy || !calc} className="btn-primary flex-1" onClick={() => save(true)}>Enregistrer et envoyer</button>
+          <button disabled={busy || !calc} className="btn-primary flex-1" onClick={() => save(true)}>{busy ? "Envoi en cours…" : "Enregistrer et envoyer"}</button>
         </div>
       )}
     </div>
@@ -145,6 +145,9 @@ export function AdminRequestDetail() {
   const [when, setWhen] = useState("");
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
+  const [quoteMsg, setQuoteMsg] = useState("");
+  const quoteNoticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (quoteMsg) quoteNoticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [quoteMsg]);
   const [err, setErr] = useState("");
 
   if (error) return <ErrorBox message={error} />;
@@ -152,7 +155,7 @@ export function AdminRequestDetail() {
   const { request: r, quote, items, payments, history, images } = data;
 
   async function run(fn: () => Promise<unknown>, ok: string) {
-    setErr(""); setMsg("");
+    setErr(""); setMsg(""); setQuoteMsg("");
     try { await fn(); setMsg(ok); reload(); } catch (e: any) { setErr(e.message); }
   }
   const setStatus = (status: string) => run(() => api(`/admin/requests/${r.id}/status`, { method: "PUT", body: { status, note: note || undefined }, role: "admin" }), "Statut mis à jour");
@@ -196,7 +199,8 @@ export function AdminRequestDetail() {
         )}
       </div>
 
-      {r.status !== "cancelled" && <QuoteEditor key={quote?.id + String(quote?.status)} requestId={r.id} quote={quote} items={items} onChange={reload} />}
+      {quoteMsg && <div ref={quoteNoticeRef} role="status" className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm font-semibold text-green-800">{quoteMsg}</div>}
+      {r.status !== "cancelled" && <QuoteEditor key={quote?.id + String(quote?.status)} requestId={r.id} quote={quote} items={items} onChange={(n) => { setErr(""); setMsg(""); if (n) setQuoteMsg(n); reload(); }} />}
 
       {payments.length > 0 && (
         <div className="card"><h2 className="mb-1 font-bold">Paiements Pi</h2>

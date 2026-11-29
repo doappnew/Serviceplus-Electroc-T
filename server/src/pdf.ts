@@ -58,30 +58,64 @@ export async function streamInvoicePdf(res: Response, invoiceId: string, mode: "
   doc.text(`Identifiant Pi : ${inv.pi_username}`);
   doc.moveDown();
 
-  doc.fontSize(11).text("Prestations", { underline: true });
-  doc.fontSize(10);
-  for (const it of items) {
-    doc.text(`${it.label}  —  ${it.quantity} ${it.unit ?? "unité"} x ${fmtPi(it.unit_price_pi)}  =  ${fmtPi(it.total_pi)}`);
-  }
-  doc.text(`Main-d'œuvre : ${fmtPi(inv.labor_pi)}`);
-  if (Number(inv.extra_fees_pi) > 0) doc.text(`Frais supplémentaires : ${fmtPi(inv.extra_fees_pi)}`);
-  doc.moveDown();
+  // ---- Tableaux (équipements, totaux, paiements) ----
+  const X0 = 48, W = 499, BOTTOM = 790;
+  type Align = "left" | "right" | "center";
+  const drawTable = (headers: string[], widths: number[], aligns: Align[], rows: string[][], opts: { boldLast?: boolean } = {}) => {
+    const header = (y: number) => {
+      doc.rect(X0, y, W, 20).fill(NAVY);
+      doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(9);
+      let x = X0;
+      headers.forEach((h, i) => { doc.text(h, x + 5, y + 6, { width: widths[i] - 10, align: aligns[i], lineBreak: false }); x += widths[i]; });
+      doc.font("Helvetica").fillColor("#000000");
+      return y + 20;
+    };
+    let y = header(doc.y + 4);
+    rows.forEach((row, ri) => {
+      doc.font(opts.boldLast && ri === rows.length - 1 ? "Helvetica-Bold" : "Helvetica").fontSize(9);
+      const h = Math.max(20, ...row.map((c, i) => doc.heightOfString(c, { width: widths[i] - 10 }) + 10));
+      if (y + h > BOTTOM) { doc.addPage(); y = header(48); doc.font("Helvetica").fontSize(9); }
+      if (ri % 2 === 1) doc.rect(X0, y, W, h).fill("#f1f5f9");
+      doc.fillColor("#000000");
+      let x = X0;
+      row.forEach((c, i) => { doc.text(c, x + 5, y + 5, { width: widths[i] - 10, align: aligns[i] }); x += widths[i]; });
+      // cadre : ligne basse + séparateurs de colonnes
+      doc.lineWidth(0.5).strokeColor("#cbd5e1");
+      doc.moveTo(X0, y + h).lineTo(X0 + W, y + h).stroke();
+      let cx = X0; doc.moveTo(cx, y).lineTo(cx, y + h).stroke();
+      widths.forEach((w) => { cx += w; doc.moveTo(cx, y).lineTo(cx, y + h).stroke(); });
+      y += h;
+    });
+    doc.font("Helvetica").fillColor("#000000");
+    doc.x = X0; doc.y = y + 12;
+  };
+  const num = (v: string | number) => fmtPi(v).replace(" Pi", "");
 
-  doc.fontSize(12).fillColor(NAVY).text(`Montant total : ${fmtPi(inv.total_pi)}`);
-  doc.fontSize(10).fillColor("#000");
-  doc.text(`Payé : ${fmtPi(inv.paid_pi)}`);
-  doc.text(`Solde restant : ${fmtPi(inv.balance_pi)}`);
-  doc.text(`Statut du paiement : ${inv.status === "paid" ? "PAYÉ" : "PARTIEL"}`);
-  doc.moveDown();
+  doc.fontSize(11).fillColor("#000").text("Détail des équipements et prestations", X0);
+  drawTable(
+    ["Équipement / prestation", "Qté", "Unité", "Prix unitaire (Pi)", "Total (Pi)"],
+    [219, 45, 65, 90, 80],
+    ["left", "center", "center", "right", "right"],
+    items.length
+      ? items.map((it: any) => [String(it.label), String(it.quantity), String(it.unit ?? "unité"), num(it.unit_price_pi), num(it.total_pi)])
+      : [["Aucun équipement", "", "", "", ""]],
+  );
 
-  doc.fontSize(11).text("Paiements Pi", { underline: true });
-  doc.fontSize(9);
-  for (const p of pays) {
-    doc.text(
-      `${new Date(p.completed_at).toLocaleDateString("fr-FR")} — ${fmtPi(p.amount_pi)} (${({ deposit: "acompte", balance: "solde", full: "totalité", request_fee: "frais de demande" } as Record<string, string>)[p.kind] ?? p.kind}) — Transaction Pi : ${p.txid ?? "n/d"}`,
-    );
-  }
-  doc.moveDown(2);
+  doc.fontSize(11).fillColor("#000").text("Récapitulatif", X0);
+  const recap: string[][] = [["Matériel (équipements)", num(inv.materials_pi ?? 0)], ["Main-d'œuvre", num(inv.labor_pi)]];
+  if (Number(inv.extra_fees_pi) > 0) recap.push(["Frais supplémentaires", num(inv.extra_fees_pi)]);
+  recap.push(["Montant total", num(inv.total_pi)], ["Payé", num(inv.paid_pi)], ["Solde restant", num(inv.balance_pi)]);
+  recap.push(["Statut du paiement", inv.status === "paid" ? "PAYÉ" : "PARTIEL"]);
+  drawTable(["Désignation", "Montant (Pi)"], [379, 120], ["left", "right"], recap);
+
+  doc.fontSize(11).fillColor("#000").text("Paiements Pi", X0);
+  const kinds: Record<string, string> = { deposit: "Acompte", balance: "Solde", full: "Totalité", request_fee: "Frais de demande" };
+  drawTable(
+    ["Date", "Type", "Montant (Pi)", "Transaction Pi"],
+    [70, 80, 90, 259],
+    ["left", "left", "right", "left"],
+    pays.length ? pays.map((p: any) => [new Date(p.completed_at).toLocaleDateString("fr-FR"), kinds[p.kind] ?? p.kind, num(p.amount_pi), String(p.txid ?? "n/d")]) : [["", "Aucun paiement", "", ""]],
+  );
   doc.fontSize(8).fillColor("#64748b").text("Tous les montants sont exprimés en Pi (Pi Network).");
   doc.end();
   return true;
