@@ -68,11 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!getToken("customer")) return;
     api("/me").then((m) => setUser({ id: m.id, piUsername: m.pi_username })).catch(() => setToken("customer", null)).finally(() => setLoading(false));
   }, []);
-  const login = async () => {
-    const u = await piLogin();
-    setUser({ id: u.id, piUsername: u.piUsername });
-    if (u.admin) window.location.assign("/admin"); // administrateur reconnu : accès direct à son espace
-  };
+  const login = async () => setUser(await piLogin());
   const logout = () => { setToken("customer", null); setUser(null); };
   return <AuthCtx.Provider value={{ user, login, logout, loading }}>{children}</AuthCtx.Provider>;
 }
@@ -160,7 +156,7 @@ export function CustomerLayout() {
         </div>
         <HeaderAccount />
       </header>
-      <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{t(DISCLAIMER)}<br /><Link to="/mentions-legales" className="underline">{t("Mentions légales")}</Link> · <Link to="/confidentialite" className="underline">{t("Confidentialité")}</Link> · <Link to="/conditions" className="underline">{t("Conditions")}</Link><br /><Link to="/admin/connexion" className="underline">{t("Espace prestataire")}</Link></p></main>
+      <main className="flex-1 p-4 pb-24"><Outlet /><p className="mt-8 text-center text-[11px] text-slate-400">{t(DISCLAIMER)}<br /><Link to="/mentions-legales" className="underline">{t("Mentions légales")}</Link> · <Link to="/confidentialite" className="underline">{t("Confidentialité")}</Link> · <Link to="/conditions" className="underline">{t("Conditions")}</Link></p></main>
       <nav className={`fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl border-t bg-white transition-transform duration-300 ${hideNav ? "translate-y-full" : "translate-y-0"}`}>
         {NAV.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `flex flex-1 flex-col items-center py-2 text-[11px] ${isActive ? "font-bold text-navy" : "text-slate-500"}`}>
@@ -179,8 +175,11 @@ const ADMIN_NAV = [
 ] as const;
 
 export function AdminLayout() {
-  const loc = useLocation();
-  if (!getToken("admin")) return <Navigate to="/admin/connexion" replace state={{ from: loc.pathname }} />;
+  const { user, loading } = useAuth();
+  const me = useLoad<any>(user ? "/me" : null, "customer", [user?.id]);
+  if (loading || (user && !me.data && !me.error)) return <Spinner />;
+  // Le rôle vient de la base (/me) : sans rôle admin, retour à l'onglet Compte.
+  if (!user || me.data?.role !== "admin") return <Navigate to="/compte" replace />;
   return (
     <div className="min-h-screen md:flex">
       <aside className="bg-navy p-3 text-white md:w-56 md:shrink-0">
@@ -189,7 +188,7 @@ export function AdminLayout() {
           {ADMIN_NAV.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === "/admin"} className={({ isActive }) => `whitespace-nowrap rounded-lg px-3 py-2 text-sm ${isActive ? "bg-volt font-semibold text-navy" : "hover:bg-white/10"}`}>{label}</NavLink>
           ))}
-          <button className="rounded-lg px-3 py-2 text-left text-sm text-slate-300 hover:bg-white/10" onClick={() => { setToken("admin", null); location.href = "/admin/connexion"; }}>Déconnexion</button>
+          <button className="rounded-lg px-3 py-2 text-left text-sm text-slate-300 hover:bg-white/10" onClick={() => { location.href = "/compte"; }}>← Retour à l'application</button>
         </nav>
       </aside>
       <main className="flex-1 p-4"><Outlet /></main>

@@ -6,6 +6,8 @@
 //         puis : node tests/e2e-mock-pi.mjs   (BASE=http://localhost:3111)
 import http from "node:http";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const BASE = process.env.BASE ?? "http://localhost:3111";
 const pi = new Map(); // identifier -> payment
@@ -41,11 +43,20 @@ let n = 0;
 const ok = (label) => console.log(`  ✓ ${++n}. ${label}`);
 
 try {
-  const admin = (await call("POST", "/api/auth/admin", { json: { email: "admin@test.local", password: "MotDePasseTest123!" } })).body.token;
+  // L'administrateur est un compte Pi ordinaire auquel on donne le rôle par commande (comme en production).
+  const carol = (await call("POST", "/api/auth/pi", { json: { accessToken: "tok-carol-session" } })).body;
+  assert.equal((await call("GET", "/api/me", { token: carol.token })).body.role, "customer"); ok("rôle « customer » par défaut");
+  assert.equal((await call("GET", "/api/admin/dashboard", { token: carol.token })).status, 403); ok("avant promotion : accès admin refusé (403)");
+  execFileSync("node", [fileURLToPath(new URL("../dist/scripts/make-admin.js", import.meta.url)), "carol"], { stdio: "pipe" });
+  const admin = carol.token; // même jeton qu'un client : le rôle est relu en base
+  assert.equal((await call("GET", "/api/me", { token: admin })).body.role, "admin"); ok("après promotion : le même compte est administrateur");
   const alice = (await call("POST", "/api/auth/pi", { json: { accessToken: "tok-alice-session" } })).body;
-  assert.ok(alice.token); ok("connexion Pi (vérifiée via /me) et connexion admin");
+  assert.ok(alice.token); ok("connexion Pi (vérifiée via /me)");
   assert.equal((await call("POST", "/api/auth/pi", { json: { accessToken: "mauvais-token" } })).status, 401); ok("jeton Pi invalide refusé");
-  assert.equal((await call("GET", "/api/admin/dashboard", { token: alice.token })).status, 401); ok("client refusé sur l'espace admin");
+  assert.equal((await call("GET", "/api/admin/dashboard", { token: alice.token })).status, 403); ok("client refusé sur l'espace admin (403)");
+  assert.equal((await call("GET", "/api/admin/dashboard", {})).status, 401); ok("sans connexion : 401");
+  await call("PUT", "/api/me", { token: alice.token, json: { fullName: "A", phone: "1", city: "c", district: "d", address: "a", role: "admin" } });
+  assert.equal((await call("GET", "/api/me", { token: alice.token })).body.role, "customer"); ok("un client ne peut pas se donner le rôle admin");
 
   const services = (await call("GET", "/api/services")).body;
   const form = new FormData();
@@ -134,10 +145,11 @@ try {
   assert.equal(pdf.body.subarray(0, 4).toString(), "%PDF"); ok("facture " + invs[0].number + " payée, PDF généré");
 
   const bob = (await call("POST", "/api/auth/pi", { json: { accessToken: "tok-bob-session" } })).body;
-  assert.ok(bob.adminToken, "bob (ADMIN_PI_USERNAMES) reçoit un jeton admin");
-  assert.equal((await call("GET", "/api/admin/requests", { token: bob.adminToken })).status, 200); ok("administrateur reconnu par son compte Pi : accès admin direct");
-  assert.equal(alice.adminToken, undefined);
-  assert.equal((await call("GET", "/api/admin/requests", { token: alice.token })).status, 401); ok("un client ordinaire n'obtient aucun accès admin");
+  assert.equal((await call("GET", "/api/admin/requests", { token: bob.token })).status, 403); ok("un autre client n'a aucun accès admin");
+  const cats = (await call("GET", "/api/categories", {})).body;
+  const svc = await call("POST", "/api/admin/services", { token: admin, json: { categoryId: cats[0].id, name: "Service créé par test", description: "d", indicativePrice: "1.5", popular: false, active: true } });
+  assert.equal(svc.status, 201); assert.equal((await call("POST", "/api/admin/services", { token: bob.token, json: { categoryId: cats[0].id, name: "Pirate" } })).status, 403); ok("création d'une prestation : admin oui, client non");
+  assert.ok(JSON.stringify((await call("GET", "/api/services", {})).body).includes("Service créé par test")); ok("la prestation créée apparaît tout de suite dans le catalogue");
   assert.equal((await call("GET", `/api/invoices/${invs[0].id}/pdf`, { token: bob.token })).status, 404); ok("facture d'un autre client inaccessible");
 
   console.log(`\nTous les tests passent (${n}).`);

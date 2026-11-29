@@ -71,6 +71,11 @@ function Content() {
         <div><div className="text-xs text-slate-500">{t("Identifiant Pi")}</div><div className="font-bold">π {user?.piUsername}</div></div>
         <button className="btn-ghost" onClick={logout}>{t("Déconnexion")}</button>
       </div>
+      {me.data?.role === "admin" && (
+        <Link to="/admin" className="card flex items-center justify-between border-2 border-volt">
+          <span className="font-bold">🛠 {t("Administration")}</span><span className="text-sm text-slate-500">{t("Demandes, prestations, finance")} ›</span>
+        </Link>
+      )}
       <div className="grid grid-cols-3 gap-2 text-center text-sm">
         <Link to="/commandes" className="card font-semibold">{t("Commandes")}</Link>
         <Link to="/paiements" className="card font-semibold">{t("Paiements")}</Link>

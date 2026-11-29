@@ -1,5 +1,5 @@
 export type Role = "customer" | "admin";
-const KEY: Record<Role, string> = { customer: "spe_token", admin: "spe_admin_token" };
+const KEY: Record<Role, string> = { customer: "spe_token", admin: "spe_token" };
 
 export const getToken = (role: Role) => {
   try { return localStorage.getItem(KEY[role]); } catch { return null; }

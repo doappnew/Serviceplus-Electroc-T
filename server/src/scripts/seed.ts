@@ -1,17 +1,4 @@
-import bcrypt from "bcryptjs";
 import { pool, q, q1 } from "../db.js";
-
-const email = (process.env.ADMIN_EMAIL ?? "").toLowerCase();
-const password = process.env.ADMIN_PASSWORD ?? "";
-if (!email || password.length < 12) {
-  console.error("ADMIN_EMAIL et ADMIN_PASSWORD (12 caractères min.) sont requis.");
-  process.exit(1);
-}
-await q(
-  `INSERT INTO admin_users (email,password_hash,full_name) VALUES ($1,$2,$3)
-   ON CONFLICT (email) DO NOTHING`, // le mot de passe n'est défini qu'à la CRÉATION du compte
-  [email, await bcrypt.hash(password, 12), process.env.ADMIN_NAME ?? "Administrateur"],
-);
 
 // Les 9 domaines d'activité de l'entreprise.
 const categories: [string, string][] = [

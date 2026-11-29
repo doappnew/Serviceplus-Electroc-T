@@ -11,7 +11,8 @@ const EN: Record<string, string> = {
   "Accueil": "Home", "Commandes": "Orders", "Paiements": "Payments", "Compte": "Account",
   "Votre partenaire en électricité générale": "Your general electrical partner",
   "π Connexion": "π Log in",
-  "Espace prestataire": "Provider area",
+  "Administration": "Administration",
+  "Demandes, prestations, finance": "Requests, services, finance",
   "Mentions légales": "Legal notice", "Confidentialité": "Privacy", "Conditions": "Terms",
   "Application indépendante, non affiliée à Pi Network ni approuvée par lui.": "Independent application, not affiliated with or endorsed by Pi Network.",
   // Connexion

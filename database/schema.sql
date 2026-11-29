@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
   pi_username TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Rôle : 'customer' par défaut. Seul un administrateur de la base peut le passer à 'admin' (voir docs/DEPLOIEMENT.md).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin'));
 
 -- 2. customer_profiles
 CREATE TABLE IF NOT EXISTS customer_profiles (
@@ -24,15 +26,6 @@ CREATE TABLE IF NOT EXISTS customer_profiles (
   district TEXT,
   address TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- 3. admin_users (authentification e-mail / mot de passe haché)
-CREATE TABLE IF NOT EXISTS admin_users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
-  full_name TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- 4. technicians

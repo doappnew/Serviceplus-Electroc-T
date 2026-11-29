@@ -1,10 +1,8 @@
 import { Router } from "express";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { q, q1 } from "../db.js";
 import { HttpError, requireCustomer, signToken } from "../auth.js";
 import { PiApiError, verifyPiAccessToken } from "../pi.js";
-import { config } from "../config.js";
 import { notifyTestnetOnce } from "../testnet.js";
 
 export const authRouter = Router();
@@ -27,30 +25,12 @@ authRouter.post("/auth/pi", async (req, res) => {
   );
   await q("INSERT INTO customer_profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING", [user.id]);
   await notifyTestnetOnce(user.id);
-  // Administrateur reconnu par son compte Pi : jeton admin en plus du jeton client.
-  let adminToken: string | undefined;
-  if (config.adminPiUsernames.includes(String(me.username).toLowerCase())) {
-    const admin = await q1("SELECT id FROM admin_users ORDER BY created_at LIMIT 1");
-    // L'identifiant Pi (uid) est mémorisé à la première connexion : un autre compte portant ce nom est refusé.
-    const key = `admin_pi_uid:${String(me.username).toLowerCase()}`;
-    await q("INSERT INTO company_settings (key,value) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING", [key, me.uid]);
-    const bound = await q1("SELECT value FROM company_settings WHERE key=$1", [key]);
-    if (admin && bound?.value === me.uid) adminToken = signToken({ id: admin.id, role: "admin" });
-  }
-  res.json({ token: signToken({ id: user.id, role: "customer" }), user: { id: user.id, piUsername: user.pi_username }, adminToken });
-});
-
-authRouter.post("/auth/admin", async (req, res) => {
-  const { email, password } = z.object({ email: z.string().email(), password: z.string().min(1) }).parse(req.body);
-  const admin = await q1("SELECT * FROM admin_users WHERE email=$1", [email.toLowerCase()]);
-  const ok = admin && (await bcrypt.compare(password, admin.password_hash));
-  if (!ok) throw new HttpError(401, "Identifiants incorrects");
-  res.json({ token: signToken({ id: admin.id, role: "admin" }), admin: { id: admin.id, fullName: admin.full_name } });
+  res.json({ token: signToken({ id: user.id, role: "customer" }), user: { id: user.id, piUsername: user.pi_username } });
 });
 
 authRouter.get("/me", requireCustomer, async (req, res) => {
   const me = await q1(
-    `SELECT u.id, u.pi_username, p.full_name, p.phone, p.city, p.district, p.address
+    `SELECT u.id, u.pi_username, u.role, p.full_name, p.phone, p.city, p.district, p.address
        FROM users u LEFT JOIN customer_profiles p ON p.user_id=u.id WHERE u.id=$1`,
     [req.auth!.id],
   );

@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { AdminLayout, AuthProvider, CustomerLayout } from "./ui";
 import Terms from "./pages/Terms";
@@ -14,7 +14,6 @@ import RequestForm from "./pages/RequestForm";
 import Orders, { OrderDetail } from "./pages/Orders";
 import Payments from "./pages/Payments";
 import Account from "./pages/Account";
-import AdminLogin from "./pages/admin/AdminLogin";
 import Dashboard from "./pages/admin/Dashboard";
 import { AdminRequests, AdminRequestDetail } from "./pages/admin/Requests";
 import { AdminCustomers, AdminTechnicians, AdminServices } from "./pages/admin/Manage";
@@ -40,7 +39,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/confidentialite" element={<Privacy />} />
             <Route path="/conditions" element={<Terms />} />
           </Route>
-          <Route path="/admin/connexion" element={<AdminLogin />} />
+          <Route path="/admin/connexion" element={<Navigate to="/compte" replace />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="demandes" element={<AdminRequests />} />

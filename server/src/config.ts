@@ -25,8 +25,6 @@ export const config = {
   piWalletSeed: process.env.PI_WALLET_SEED ?? "", // secret : variable Render uniquement, jamais journalisée
   // Frais de demande de devis en Pi (0 = désactivé). Payés avant l'envoi de la demande.
   requestFeePi: process.env.REQUEST_FEE_PI?.trim() || "0.5",
-  // Noms d'utilisateur Pi (séparés par des virgules) reconnus comme administrateurs : accès direct à l'espace admin.
-  adminPiUsernames: (process.env.ADMIN_PI_USERNAMES ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
   piApiKey: process.env.PI_API_KEY ?? "",
   piApiBase: process.env.PI_API_BASE ?? "https://api.minepi.com/v2",
   uploadDir: process.env.UPLOAD_DIR ?? "./uploads",

@@ -43,6 +43,7 @@ app.use(express.json({ limit: "200kb" }));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }));
+app.use("/api/admin", rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 app.use("/api", rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 app.use("/api", publicRouter, authRouter, customerRouter, paymentsRouter, testnetRouter, adminRouter);
 

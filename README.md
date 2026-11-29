@@ -41,7 +41,7 @@ npm test                    # tests des calculs en Pi
 ```
 
 Les prestations d'exemple n'ont **volontairement aucun prix** : saisissez vos tarifs réels en Pi dans *Admin → Prestations*.
-Espace administrateur : `/admin/connexion` (identifiants de `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+Espace administrateur : intégré à l'onglet Compte (lien « Administration », visible seulement pour un compte au rôle `admin`). Donner le rôle : `update users set role='admin' where lower(pi_username)=lower('NOM_PI');`.
 
 ## Catalogue et photos
 

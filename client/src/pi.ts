@@ -19,21 +19,20 @@ function init() {
 }
 
 /** Connexion Pi : seul l'accessToken part vers le serveur, qui le vérifie auprès de Pi. */
-export async function piLogin(): Promise<{ id: string; piUsername: string; admin?: boolean }> {
+export async function piLogin(): Promise<{ id: string; piUsername: string }> {
   init();
   let incompleteId: string | null = null;
   // Connexion : "username" seulement. Le droit "payments" n'est demandé qu'au moment de payer.
   const auth = await window.Pi.authenticate(["username"], (payment: any) => {
     incompleteId = payment?.identifier ?? null;
   });
-  const out = await api<{ token: string; adminToken?: string; user: { id: string; piUsername: string } }>("/auth/pi", {
+  const out = await api<{ token: string; user: { id: string; piUsername: string } }>("/auth/pi", {
     body: { accessToken: auth.accessToken },
   });
   setToken("customer", out.token);
-  if (out.adminToken) setToken("admin", out.adminToken);
   // Paiement interrompu : le serveur le vérifie et le finalise ou l'annule.
   if (incompleteId) await api("/payments/incomplete", { body: { piPaymentId: incompleteId } }).catch(() => undefined);
-  return { ...out.user, admin: !!out.adminToken };
+  return out.user;
 }
 
 /** Exécute un paiement Pi : le serveur fixe le montant, approuve, puis vérifie et confirme. */
