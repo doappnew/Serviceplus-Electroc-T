@@ -1,4 +1,4 @@
-import { openFile } from "../api";
+import { downloadInvoice } from "../api";
 import { KIND_LABELS, PAY_LABELS, pi } from "../money";
 import { ErrorBox, RequireLogin, Spinner, useLoad } from "../ui";
 import { useT } from "../i18n";
@@ -25,7 +25,7 @@ function Content() {
               <div className="text-sm">{t(KIND_LABELS[p.kind])} · <span className={p.status === "completed" ? "font-semibold text-ok" : ""}>{t(PAY_LABELS[p.status])}</span></div>
               {p.txid && <div className="mt-1 break-all text-[11px] text-slate-500">{t("Transaction Pi : ")}{p.txid}</div>}
               {p.status === "completed" && p.invoice_id && (
-                <button className="btn-ghost mt-2" onClick={() => openFile(`/invoices/${p.invoice_id}/receipt`, "customer", `recu-${p.reference}.pdf`)}>{t("Télécharger le reçu")}</button>
+                <button className="btn-ghost mt-2" onClick={() => downloadInvoice(p.invoice_id, "receipt")}>{t("Télécharger le reçu")}</button>
               )}
             </div>
           ))}
@@ -38,7 +38,7 @@ function Content() {
           <div key={i.id} className="card mb-2">
             <div className="flex justify-between"><b>{i.number}</b><span className={`text-xs font-semibold ${i.status === "paid" ? "text-ok" : "text-amber-600"}`}>{i.status === "paid" ? t("PAYÉE") : t("PARTIELLE")}</span></div>
             <div className="text-sm">{t("Total ")}{pi(i.total_pi)}{t(" · Payé ")}{pi(i.paid_pi)}{t(" · Solde ")}{pi(i.balance_pi)}</div>
-            <button className="btn-ghost mt-2" onClick={() => openFile(`/invoices/${i.id}/pdf`, "customer", `facture-${i.number}.pdf`)}>{t("Télécharger la facture PDF")}</button>
+            <button className="btn-ghost mt-2" onClick={() => downloadInvoice(i.id, "pdf")}>{t("Télécharger la facture PDF")}</button>
           </div>
         ))}
       </section>

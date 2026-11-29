@@ -22,14 +22,14 @@ export function toDb(units: bigint): string {
 }
 
 export interface QuoteInput {
-  items: { label: string; quantity: number; unitPrice: string }[];
+  items: { label: string; quantity: number; unit?: string; unitPrice: string }[];
   labor: string;
   extraFees: string;
   deposit: string;
 }
 
 export interface QuoteComputed {
-  items: { label: string; quantity: number; unitPrice: string; total: string }[];
+  items: { label: string; quantity: number; unit: string; unitPrice: string; total: string }[];
   materials: string;
   labor: string;
   extraFees: string;
@@ -46,7 +46,7 @@ export function computeQuote(input: QuoteInput): QuoteComputed {
     const unit = toUnits(it.unitPrice);
     const total = unit * BigInt(it.quantity);
     materials += total;
-    return { label: it.label, quantity: it.quantity, unitPrice: toDb(unit), total: toDb(total) };
+    return { label: it.label, quantity: it.quantity, unit: (it.unit ?? "unité").trim() || "unité", unitPrice: toDb(unit), total: toDb(total) };
   });
   const labor = toUnits(input.labor);
   const extra = toUnits(input.extraFees);

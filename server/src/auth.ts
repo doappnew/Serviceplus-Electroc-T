@@ -30,6 +30,20 @@ export function signToken(info: AuthInfo): string {
   return jwt.sign(info, config.jwtSecret, { expiresIn: "7d" });
 }
 
+/** Lien de téléchargement signé, valable 2 minutes, lié à une facture et à un document précis. */
+export function signFileToken(inv: string, mode: string, uid: string, role: "customer" | "admin"): string {
+  return jwt.sign({ purpose: "file", inv, mode, uid, role }, config.jwtSecret, { expiresIn: "2m" });
+}
+export function readFileToken(t: string, inv: string, mode: string): AuthInfo | null {
+  try {
+    const p = jwt.verify(t, config.jwtSecret) as { purpose?: string; inv?: string; mode?: string; uid?: string; role?: string };
+    if (p.purpose === "file" && p.inv === inv && p.mode === mode && p.uid) return { id: p.uid, role: p.role === "admin" ? "admin" : "customer" };
+  } catch {
+    /* lien invalide ou expiré */
+  }
+  return null;
+}
+
 function readToken(req: Request): AuthInfo | null {
   const h = req.headers.authorization;
   if (!h?.startsWith("Bearer ")) return null;

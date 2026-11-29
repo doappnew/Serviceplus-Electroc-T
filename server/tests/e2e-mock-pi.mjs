@@ -7,6 +7,7 @@
 import http from "node:http";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const BASE = process.env.BASE ?? "http://localhost:3111";
@@ -92,7 +93,7 @@ try {
 
   const quote = await call("POST", "/api/admin/quotes", { token: admin, json: {
     requestId: rid, description: "Remplacement prise", validUntil: "2099-12-31",
-    items: [{ label: "Matériel électrique", quantity: 1, unitPrice: "15" }], labor: "8", extraFees: "2", deposit: "10" } });
+    items: [{ label: "Câble 2,5 mm²", quantity: 1, unit: "m", unitPrice: "15" }], labor: "8", extraFees: "2", deposit: "10" } });
   assert.equal(quote.body.total, "25.0000000"); assert.equal(quote.body.balance, "15.0000000"); ok("devis 15+8+2 = 25 Pi, acompte 10, solde 15");
   const qid = quote.body.id;
 
@@ -143,6 +144,20 @@ try {
   assert.equal(invs.length, 1); assert.equal(invs[0].status, "paid"); assert.equal(invs[0].balance_pi, "0.0000000");
   const pdf = await call("GET", `/api/invoices/${invs[0].id}/pdf`, { token: alice.token });
   assert.equal(pdf.body.subarray(0, 4).toString(), "%PDF"); ok("facture " + invs[0].number + " payée, PDF généré");
+  if (process.env.SAVE_PDF) writeFileSync(process.env.SAVE_PDF, pdf.body);
+  const pdfAdmin = await call("GET", `/api/invoices/${invs[0].id}/pdf`, { token: admin });
+  assert.equal(pdfAdmin.status, 200); assert.equal(pdfAdmin.body.subarray(0, 4).toString(), "%PDF"); ok("l'administrateur télécharge le PDF de la facture");
+  // Lien temporaire : le navigateur (Pi Browser) télécharge directement, sans jeton dans l'en-tête.
+  const link = await call("POST", `/api/invoices/${invs[0].id}/link`, { token: admin, json: { kind: "pdf" } });
+  assert.equal(link.status, 200);
+  const viaLink = await fetch(BASE + link.body.url);
+  assert.equal(viaLink.status, 200); assert.match(viaLink.headers.get("content-disposition") ?? "", /attachment; filename="facture-/);
+  assert.equal(Buffer.from(await viaLink.arrayBuffer()).subarray(0, 4).toString(), "%PDF"); ok("PDF téléchargé via un lien signé (sans en-tête d'autorisation)");
+  assert.equal((await fetch(BASE + link.body.url.replace("/pdf?", "/receipt?"))).status, 401); ok("un lien PDF ne donne pas accès au reçu");
+  assert.equal((await fetch(BASE + `/api/invoices/${invs[0].id}/pdf?t=falsifie`)).status, 401); ok("lien falsifié refusé");
+  assert.equal((await call("POST", `/api/invoices/${invs[0].id}/link`, { token: (await call("POST", "/api/auth/pi", { json: { accessToken: "tok-bob-session" } })).body.token, json: { kind: "pdf" } })).status, 404); ok("un autre client ne peut pas créer de lien pour cette facture");
+  const det = (await call("GET", `/api/requests/${rid}`, { token: alice.token })).body;
+  assert.equal(det.items[0].unit, "m"); ok("l'unité de l'équipement est enregistrée et renvoyée au client");
 
   const bob = (await call("POST", "/api/auth/pi", { json: { accessToken: "tok-bob-session" } })).body;
   assert.equal((await call("GET", "/api/admin/requests", { token: bob.token })).status, 403); ok("un autre client n'a aucun accès admin");

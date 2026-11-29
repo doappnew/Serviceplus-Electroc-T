@@ -5,7 +5,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { q, q1, withTx } from "../db.js";
-import { HttpError, requireAny, requireCustomer } from "../auth.js";
+import { HttpError, readFileToken, requireAny, requireCustomer, signFileToken } from "../auth.js";
 import { config } from "../config.js";
 import { newReference, notify } from "../notify.js";
 import { streamInvoicePdf } from "../pdf.js";
@@ -184,12 +184,33 @@ customerRouter.get("/invoices", requireCustomer, async (req, res) => {
 });
 
 for (const [route, mode] of [["pdf", "invoice"], ["receipt", "receipt"]] as const) {
-  customerRouter.get(`/invoices/:id/${route}`, requireAny, async (req, res) => {
-    const inv = await q1("SELECT user_id FROM invoices WHERE id=$1", [req.params.id]);
-    if (!inv || (req.auth!.role === "customer" && inv.user_id !== req.auth!.id)) throw new HttpError(404, "Facture introuvable");
-    await streamInvoicePdf(res, String(req.params.id), mode);
-  });
+  // Authentification : jeton Bearer OU lien signé court (?t=…) pour que le navigateur télécharge directement.
+  customerRouter.get(
+    `/invoices/:id/${route}`,
+    async (req, res, next) => {
+      const t = typeof req.query.t === "string" ? req.query.t : null;
+      if (!t) return requireAny(req, res, next);
+      const a = readFileToken(t, String(req.params.id), mode);
+      if (!a) throw new HttpError(401, "Lien expiré : relancez le téléchargement");
+      req.auth = a;
+      next();
+    },
+    async (req, res) => {
+      const inv = await q1("SELECT user_id FROM invoices WHERE id=$1", [req.params.id]);
+      if (!inv || (req.auth!.role === "customer" && inv.user_id !== req.auth!.id)) throw new HttpError(404, "Facture introuvable");
+      await streamInvoicePdf(res, String(req.params.id), mode);
+    },
+  );
 }
+
+/** Crée un lien de téléchargement temporaire (le propriétaire ou un administrateur uniquement). */
+customerRouter.post("/invoices/:id/link", requireAny, async (req, res) => {
+  const kind = z.object({ kind: z.enum(["pdf", "receipt"]) }).parse(req.body).kind;
+  const inv = await q1("SELECT user_id FROM invoices WHERE id=$1", [req.params.id]);
+  if (!inv || (req.auth!.role === "customer" && inv.user_id !== req.auth!.id)) throw new HttpError(404, "Facture introuvable");
+  const t = signFileToken(String(req.params.id), kind === "pdf" ? "invoice" : "receipt", req.auth!.id, req.auth!.role);
+  res.json({ url: `/api/invoices/${req.params.id}/${kind}?t=${encodeURIComponent(t)}` });
+});
 
 customerRouter.get("/notifications", requireCustomer, async (req, res) => {
   res.json(await q("SELECT id,title,body,read,created_at FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50", [req.auth!.id]));

@@ -96,7 +96,7 @@ function Detail() {
           <p className="my-1 text-sm text-slate-600">{quote.description}</p>
           <table className="mt-2 w-full text-sm">
             <tbody>
-              {items.map((it: any) => <tr key={it.id}><td>{it.label} × {it.quantity}</td><td className="text-right">{pi(it.total_pi)}</td></tr>)}
+              {items.map((it: any) => <tr key={it.id}><td>{it.label} × {it.quantity} {it.unit}</td><td className="text-right">{pi(it.total_pi)}</td></tr>)}
               <tr><td>{t("Main-d'œuvre")}</td><td className="text-right">{pi(quote.labor_pi)}</td></tr>
               {Number(quote.extra_fees_pi) > 0 && <tr><td>{t("Frais supplémentaires")}</td><td className="text-right">{pi(quote.extra_fees_pi)}</td></tr>}
               <tr className="border-t font-bold"><td className="pt-1">{t("TOTAL")}</td><td className="pt-1 text-right text-navy">{pi(quote.total_pi)}</td></tr>

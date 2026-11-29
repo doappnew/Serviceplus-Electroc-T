@@ -138,7 +138,7 @@ const quoteSchema = z.object({
   requestId: z.string().uuid(),
   description: z.string().min(3).max(3000),
   validUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  items: z.array(z.object({ label: z.string().min(1).max(200), quantity: z.number().int().positive(), unitPrice: z.string() })).max(100),
+  items: z.array(z.object({ label: z.string().min(1).max(200), quantity: z.number().int().positive(), unit: z.string().trim().max(20).default("unité"), unitPrice: z.string() })).max(100),
   labor: z.string(),
   extraFees: z.string().default("0"),
   deposit: z.string().default("0"),
@@ -179,7 +179,7 @@ adminRouter.post("/admin/quotes", async (req, res) => {
       qid = ins.rows[0].id;
     }
     for (const it of calc.items)
-      await c.query("INSERT INTO quote_items (quote_id,label,quantity,unit_price_pi,total_pi) VALUES ($1,$2,$3,$4,$5)", [qid, it.label, it.quantity, it.unitPrice, it.total]);
+      await c.query("INSERT INTO quote_items (quote_id,label,quantity,unit,unit_price_pi,total_pi) VALUES ($1,$2,$3,$4,$5,$6)", [qid, it.label, it.quantity, it.unit, it.unitPrice, it.total]);
     return qid;
   });
   res.status(existing ? 200 : 201).json({ id, ...calc });

@@ -33,6 +33,12 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   return res.json();
 }
 
+/** Facture / reçu PDF : le serveur donne un lien temporaire, le navigateur le télécharge directement (fonctionne dans Pi Browser). */
+export async function downloadInvoice(id: string, kind: "pdf" | "receipt", role: Role = "customer") {
+  const { url } = await api<{ url: string }>(`/invoices/${id}/link`, { body: { kind }, role });
+  window.location.assign(url);
+}
+
 /** Télécharge un fichier protégé (PDF, image) avec le jeton, puis l'ouvre. */
 export async function openFile(path: string, role: Role = "customer", download?: string) {
   const res = await raw(path, {}, role);

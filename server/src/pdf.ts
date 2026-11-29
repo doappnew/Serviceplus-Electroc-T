@@ -41,9 +41,10 @@ export async function streamInvoicePdf(res: Response, invoiceId: string, mode: "
 
   // En-tête (logo textuel : éclair + maison)
   doc.rect(0, 0, 595, 90).fill(NAVY);
-  doc.fillColor(YELLOW).fontSize(30).text("⚡", 48, 28, { continued: true });
-  doc.fillColor("#ffffff").fontSize(20).text("  SERVICESPLUS ELECTRIC", { continued: false });
-  doc.fontSize(9).fillColor("#cbd5e1").text("Votre partenaire en électricité générale", 48, 62);
+  // Éclair dessiné (la police standard du PDF ne contient pas l'emoji ⚡).
+  doc.polygon([62, 22], [48, 52], [58, 52], [53, 72], [74, 38], [63, 38], [70, 22]).fill(YELLOW);
+  doc.fillColor("#ffffff").fontSize(20).text("SERVICESPLUS ELECTRIC", 88, 30, { continued: false });
+  doc.fontSize(9).fillColor("#cbd5e1").text("Votre partenaire en électricité générale", 88, 62);
   doc.fillColor("#000000");
 
   doc.fontSize(16).text(mode === "invoice" ? `FACTURE ${inv.number}` : `REÇU — ${inv.number}`, 48, 110);
@@ -60,7 +61,7 @@ export async function streamInvoicePdf(res: Response, invoiceId: string, mode: "
   doc.fontSize(11).text("Prestations", { underline: true });
   doc.fontSize(10);
   for (const it of items) {
-    doc.text(`${it.label}  —  ${it.quantity} x ${fmtPi(it.unit_price_pi)}  =  ${fmtPi(it.total_pi)}`);
+    doc.text(`${it.label}  —  ${it.quantity} ${it.unit ?? "unité"} x ${fmtPi(it.unit_price_pi)}  =  ${fmtPi(it.total_pi)}`);
   }
   doc.text(`Main-d'œuvre : ${fmtPi(inv.labor_pi)}`);
   if (Number(inv.extra_fees_pi) > 0) doc.text(`Frais supplémentaires : ${fmtPi(inv.extra_fees_pi)}`);
@@ -77,7 +78,7 @@ export async function streamInvoicePdf(res: Response, invoiceId: string, mode: "
   doc.fontSize(9);
   for (const p of pays) {
     doc.text(
-      `${new Date(p.completed_at).toLocaleDateString("fr-FR")} — ${fmtPi(p.amount_pi)} (${p.kind}) — Transaction Pi : ${p.txid ?? "n/d"}`,
+      `${new Date(p.completed_at).toLocaleDateString("fr-FR")} — ${fmtPi(p.amount_pi)} (${({ deposit: "acompte", balance: "solde", full: "totalité", request_fee: "frais de demande" } as Record<string, string>)[p.kind] ?? p.kind}) — Transaction Pi : ${p.txid ?? "n/d"}`,
     );
   }
   doc.moveDown(2);

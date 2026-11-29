@@ -1,4 +1,4 @@
-import { openFile } from "../../api";
+import { downloadInvoice } from "../../api";
 import { KIND_LABELS, PAY_LABELS, pi } from "../../money";
 import { ErrorBox, Spinner, useLoad } from "../../ui";
 import { Stat } from "./Dashboard";
@@ -42,7 +42,7 @@ export default function Finance() {
         {invs.data?.map((i) => (
           <div key={i.id} className="card flex items-center justify-between gap-2">
             <div><b>{i.number}</b> <span className="font-mono text-xs text-slate-500">{i.reference}</span><div className="text-sm">{pi(i.paid_pi)} / {pi(i.total_pi)} · {i.status === "paid" ? "payée" : "partielle"}</div></div>
-            <button className="btn-ghost" onClick={() => openFile(`/invoices/${i.id}/pdf`, "admin", `facture-${i.number}.pdf`)}>PDF</button>
+            <button className="btn-ghost" onClick={() => downloadInvoice(i.id, "pdf", "admin")}>PDF</button>
           </div>
         ))}
       </div>

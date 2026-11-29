@@ -45,13 +45,14 @@ function Photo({ id }: { id: string }) {
   return src ? <a href={src} target="_blank" rel="noreferrer"><img src={src} className="h-24 w-24 rounded-lg object-cover" alt="" /></a> : null;
 }
 
-interface Row { label: string; quantity: string; unitPrice: string }
+interface Row { label: string; quantity: string; unit: string; unitPrice: string }
+const UNITS = ["unité", "pièce", "m", "lot", "kg", "ensemble", "point", "h", "forfait"];
 
 function QuoteEditor({ requestId, quote, items, onChange }: { requestId: string; quote: any; items: any[]; onChange: () => void }) {
   const locked = quote?.status === "accepted";
   const [desc, setDesc] = useState(quote?.description ?? "");
   const [valid, setValid] = useState(quote?.valid_until?.slice(0, 10) ?? new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10));
-  const [rows, setRows] = useState<Row[]>(items.length ? items.map((i) => ({ label: i.label, quantity: String(i.quantity), unitPrice: unitsToPi(parseUnits(i.unit_price_pi) ?? 0n) })) : [{ label: "", quantity: "1", unitPrice: "" }]);
+  const [rows, setRows] = useState<Row[]>(items.length ? items.map((i) => ({ label: i.label, quantity: String(i.quantity), unit: i.unit || "unité", unitPrice: unitsToPi(parseUnits(i.unit_price_pi) ?? 0n) })) : [{ label: "", quantity: "1", unit: "unité", unitPrice: "" }]);
   const [labor, setLabor] = useState(quote ? unitsToPi(parseUnits(quote.labor_pi) ?? 0n) : "");
   const [fees, setFees] = useState(quote ? unitsToPi(parseUnits(quote.extra_fees_pi) ?? 0n) : "0");
   const [deposit, setDeposit] = useState(quote ? unitsToPi(parseUnits(quote.deposit_pi) ?? 0n) : "0");
@@ -79,7 +80,7 @@ function QuoteEditor({ requestId, quote, items, onChange }: { requestId: string;
     try {
       const body = {
         requestId, description: desc, validUntil: valid, labor: labor || "0", extraFees: fees || "0", deposit: deposit || "0",
-        items: rows.filter((r) => r.label.trim()).map((r) => ({ label: r.label, quantity: Number(r.quantity), unitPrice: r.unitPrice || "0" })),
+        items: rows.filter((r) => r.label.trim()).map((r) => ({ label: r.label, quantity: Number(r.quantity), unit: r.unit.trim() || "unité", unitPrice: r.unitPrice || "0" })),
       };
       const saved = await api<{ id: string }>("/admin/quotes", { body, role: "admin" });
       if (send) await api(`/admin/quotes/${saved.id}/send`, { method: "POST", role: "admin" });
@@ -97,15 +98,18 @@ function QuoteEditor({ requestId, quote, items, onChange }: { requestId: string;
 
       <div className="space-y-2">
         <div className="text-xs font-semibold text-slate-600">Équipements (prix unitaires en Pi)</div>
+        <datalist id="unites">{UNITS.map((u) => <option key={u} value={u} />)}</datalist>
+        <div className="grid grid-cols-[1fr_3.5rem_4.5rem_5.5rem_2rem] gap-1 text-[11px] font-semibold text-slate-500"><span>Équipement</span><span>Qté</span><span>Unité</span><span>Prix unit. (π)</span><span /></div>
         {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-[1fr_4rem_6rem_2rem] gap-1">
+          <div key={i} className="grid grid-cols-[1fr_3.5rem_4.5rem_5.5rem_2rem] gap-1">
             <input disabled={locked} className="input" placeholder="Désignation" value={r.label} onChange={(e) => setRow(i, "label", e.target.value)} />
             <input disabled={locked} className="input" inputMode="numeric" placeholder="Qté" value={r.quantity} onChange={(e) => setRow(i, "quantity", e.target.value)} />
+            <input disabled={locked} className="input" list="unites" placeholder="Unité" maxLength={20} value={r.unit} onChange={(e) => setRow(i, "unit", e.target.value)} />
             <input disabled={locked} className="input" inputMode="decimal" placeholder="Pi" value={r.unitPrice} onChange={(e) => setRow(i, "unitPrice", e.target.value)} />
             <button disabled={locked} className="text-red-600" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label="Supprimer">✕</button>
           </div>
         ))}
-        {!locked && <button className="btn-ghost" onClick={() => setRows((rs) => [...rs, { label: "", quantity: "1", unitPrice: "" }])}>+ Ajouter un équipement</button>}
+        {!locked && <button className="btn-ghost" onClick={() => setRows((rs) => [...rs, { label: "", quantity: "1", unit: "unité", unitPrice: "" }])}>+ Ajouter un équipement</button>}
       </div>
 
       <div className="grid grid-cols-3 gap-2">

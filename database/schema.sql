@@ -132,6 +132,9 @@ CREATE TABLE IF NOT EXISTS quote_items (
   currency CHAR(2) NOT NULL DEFAULT 'PI' CHECK (currency = 'PI')
 );
 
+-- Unité de chaque équipement (unité, m, lot, kg…).
+ALTER TABLE quote_items ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'unité';
+
 -- 11. interventions
 CREATE TABLE IF NOT EXISTS interventions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
